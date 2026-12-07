@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Morcegagem Game</title>
+<meta name="claude:search" content="Jogo retrô de tiro vertical (shoot 'em up) com tema de agronegócio. O jogador escolhe Produtor Rural, RTV, RC ou ATV e enfrenta ondas dos outros personagens com soja, milho, talões de pedidos e bandeirinhas de campo. Pixel art com fazenda, lavoura, celeiro e gado Nelore rolando ao fundo. Lembra Space Invaders, River Raid e Demon Attack.">
+<link rel="artifact-thumbnail" href="thumb.png">
+<meta name="description" content="Jogo retrô de tiro com tema de agronegócio: escolha Produtor Rural, RTV, RC ou ATV e enfrente os outros no talhão.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* VOICE  ocasião: fliperama alegre
+   IDEA   cartucho dos anos 80 ambientado numa fazenda do Cerrado
+   PICTURE a própria tela do jogo
+   COLOUR verde de lavoura, terra vermelha, amarelo de ipê e milho
+   TYPE   fonte de pixels desenhada no código
+   LAYOUT tela 2:3 centralizada; no celular, botões de toque embaixo */
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;overflow:hidden;
+  background:#2f5a22 repeating-linear-gradient(90deg,#2f5a22 0 14px,#3b6d29 14px 20px,#2f5a22 20px 24px,#6e3320 24px 32px);
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;
+}
+#palco{flex:1;min-height:0;width:100%;display:grid;place-items:center}
+#tela{display:block;border:4px solid #2a160e;outline:3px solid #f2c230;border-radius:4px;touch-action:none;background:#4c8a34}
+#tela:focus-visible{outline-color:#fff}
+.linha{display:flex;gap:8px;justify-content:center;width:100%;max-width:480px}
+button{
+  min-height:44px;padding:0 14px;border:3px solid #2a160e;border-radius:6px;cursor:pointer;
+  background:#8c3f25;box-shadow:inset 0 3px #b25a37,inset 0 -4px #6a2c19;display:grid;place-items:center;touch-action:none;
+}
+button:active,button.on{background:#6a2c19;box-shadow:inset 0 3px #4d1f11}
+button:focus-visible{outline:3px solid #fff}
+button canvas{image-rendering:pixelated;display:block;pointer-events:none}
+#toque{display:none}
+#toque button{height:72px;flex:1}
+#toque #bAtirar{flex:1.6;background:#f2c230;box-shadow:inset 0 3px #ffe27a,inset 0 -5px #c08d12}
+#toque #bAtirar.on{background:#c08d12}
+@media (pointer:coarse){#toque{display:flex}}
+@media (pointer:coarse) and (max-height:520px){#toque button{height:48px}}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<div id="palco"><canvas id="tela" tabindex="0" role="img" aria-label="Morcegagem Game, jogo de tiro. Setas ou A e D movem, espaço atira, P pausa, M liga ou desliga o som."></canvas></div>
+<div class="linha">
+  <button id="bPausa" data-txt="PAUSA (P)" aria-label="Pausar ou continuar"></button>
+  <button id="bSom" data-txt="SOM: SIM (M)" aria-label="Ligar ou desligar o som"></button>
+</div>
+<div class="linha" id="toque">
+  <button id="bEsq" data-txt="<" data-esc="4" aria-label="Mover para a esquerda"></button>
+  <button id="bDir" data-txt=">" data-esc="4" aria-label="Mover para a direita"></button>
+  <button id="bAtirar" data-txt="ATIRAR" data-cor="#2a160e" aria-label="Atirar"></button>
+</div>
+<div id="aviso" class="oculto" aria-live="polite"></div>
+
+<script>
+{
+'use strict';
+
+/* =====================================================================
+   1. AJUSTES DO JOGO: mexa aqui para mudar velocidade, pontos e dificuldade
+   (distâncias em pixels do jogo, tela de 240 x 360; tempos em segundos)
+   ===================================================================== */
+const JOGADOR = {
+  vidas: 3,
+  velocidade: 140,          // px/s
+  invencivel: 2.2,          // tempo piscando depois de perder uma vida
+};
+
+const PONTOS = {
+  produtor: 30, rtv: 20, rc: 25, atv: 15,   // valor base de cada personagem
+  mergulho: 2,              // fator extra ao acertar um inimigo em mergulho
+  acertosPorNivel: 8,       // a cada 8 acertos o multiplicador sobe 1
+  multiplicadorMax: 8,      // volta para x1 ao perder uma vida
+};
+
+const ONDAS = {
+  inimigosInicio: 8,        // quantidade na onda 1
+  inimigosPorOnda: 2,       // quantos entram a mais por onda
+  inimigosMax: 28,
+  colunasMax: 7,
+  velocidadeInicio: 20,     // velocidade lateral da formação
+  velocidadePorOnda: 5,
+  velocidadeMax: 85,
+  pressaPoucos: 0.9,        // aceleração extra quando restam poucos inimigos
+  descida: 9,               // quanto a formação desce ao bater na lateral
+  intervalo: 1.8,           // aviso entre ondas
+};
+
+const ATAQUE = {
+  tiroInicio: 1.5,          // intervalo entre tiros inimigos na onda 1
+  tiroMenosPorOnda: 0.12,
+  tiroMin: 0.35,
+  balasInicio: 3,           // máximo de tiros inimigos na tela (+1 por onda)
+  balasMax: 11,
+  velBala: 85,              // velocidade dos tiros inimigos
+  velBalaPorOnda: 5,
+  velBalaMax: 150,
+  mergulhoInicio: 5,        // intervalo entre mergulhos na onda 1
+  mergulhoMenosPorOnda: 0.4,
+  mergulhoMin: 1.3,
+  velMergulho: 95,
+  velMergulhoPorOnda: 5,
+  velMergulhoMax: 160,
+};
+
+const VEL_FUNDO = 26;       // rolagem do cenário, px/s
+
+/* Personagens. "espera" é o intervalo entre tiros do jogador;
+   "vida" é quantos acertos ele aguenta quando aparece como inimigo. */
+const PERSONAGENS = {
+  produtor: { curto:'PRODUTOR', nome:'PRODUTOR RURAL', arma:['MILHO RETO E FORTE, DEPOIS','UM LEQUE DE GRÃOS DE SOJA'], icones:['milho','soja'], espera:.34, vida:2 },
+  rtv:      { curto:'RTV', nome:'REPRESENTANTE TÉCNICO DE VENDAS', arma:['DOIS TALÕES DE PEDIDOS','LADO A LADO'], icones:['talaoRTV','talaoRTV'], espera:.38, vida:1 },
+  rc:       { curto:'RC', nome:'REPRESENTANTE COMERCIAL DE VENDAS', arma:['UM TALÃO DE PEDIDOS POR VEZ,','EM RITMO ACELERADO'], icones:['talaoRC'], espera:.20, vida:1 },
+  atv:      { curto:'ATV', nome:'ASSISTENTE TÉCNICO DE VENDAS', arma:['BANDEIRINHAS EM ZIGUE-ZAGUE','QUE ATRAVESSAM UM INIMIGO'], icones:['bandeira'], espera:.32, vida:1 },
+};
+const ORDEM = ['produtor','rtv','rc','atv'];
+
+/* =====================================================================
+   2. SPRITES: cada letra é uma cor da paleta, "." é transparente
+   ===================================================================== */
+const L = 240, A = 360;     // largura e altura internas da tela
+const CORES = {
+  k:'#23140e', s:'#e0a070', d:'#b87849', h:'#3a2015', w:'#ffffff', p:'#8b95a3',
+  y:'#ffd23c', Y:'#d8981c', r:'#e03a2c', R:'#9c2018', b:'#3f6fc4', B:'#2a4c90',
+  n:'#6b3a1e', u:'#1f7cf0', U:'#1250ac', t:'#e2cc96', T:'#a98e58', m:'#4a2a18',
+  o:'#ff8420', g:'#6fce3c', c:'#f4dfa4', a:'#2c3350', v:'#ff8fa8', f:'#ff4d1f', e:'#c39a4c',
+};
+const ARTE = {
+  produtor: { pele:['#d99a68','#ab6f42'], px:[
+    '.....yyyyyy.....','....yyYyyYyy....','....yyyyyyyy....','....RRRRRRRR....',
+    '.yyyyyyyyyyyyyy.','yYYYYYYYYYYYYYYy','....ssksskss....','....ssssssss....',
+    '....smmmmmms....','.....dssssd.....','..rrrbrwwrbrrr..','.rrRrbRrrRbrRrr.',
+    '.rR.rbrRRrbr.Rr.','.ss.bbbbbbbb.ss.','.ss.bbbBBbbb.ss.','....bbbbbbbb....',
+    '....bbb..bbb....','....bbb..bbb....','....nnn..nnn....','...nnnn..nnnn...'] },
+  rtv: { pele:['#f0b98c','#c98a5c'], px:[
+    '................','.....uuuuuu.....','....uuuwwuuu....','....uuuuuuuu....',
+    '...UUUUUUUUUU...','...hssssssssh...','..hhssksskssh...','..hhssssssssh...',
+    '..hh.ssrrss.h...','..h...dssd......','...uuuuwwuuuu...','..uuuuuwwuuuuu..',
+    '..uu.uuuuuu.wwww','..ss.uuuuuu.wUUw','..ss.tttttt.wwww','....tttttttt....',
+    '....ttt..ttt....','....ttt..ttt....','....nnn..nnn....','...nnnn..nnnn...'] },
+  rc: { pele:['#a96a40','#7d4a28'], px:[
+    '................','.....hhhhhh.....','....hhhhhhhh....','....hhhhhhhh....',
+    '....hhssssss....','....hsssssss....','....kkkkkkkk....','....skksskks....',
+    '....sswwwwss....','.....dssssd.....','...wwwvrrvwww...','..wwwwwrrwwwww..',
+    '..ww.wwrrww.ww..','..ww.wwrrww.ww..','..ss.aaaaaa.ss..','....aaaaaaaannnn',
+    '....aaa..aaannyn','....aaa..aaannnn','....kkk..kkk....','...kkkk..kkkk...'] },
+  atv: { pele:['#c98552','#9a5f36'], px:[
+    '....tttttt..pfff','...tttttttt.pfff','...TTTTTTTT.pfff','.tttttttttttpfff',
+    '.TTTTTTTTTT.p...','...ssssssss.p...','...ssksskss.p...','...ssssssss.p...',
+    '...ssskksss.p...','....dssssd..p...','..wooywwyoowp...','.wwooywwyoowp...',
+    '.ww.yyyyyy.sp...','.ss.oooooo..p...','.ss.bbbbbb..p...','...bbbbbbbb.p...',
+    '...bbb..bbb.p...','...bbb..bbb.p...','...nnn..nnn.....','..nnnn..nnnn....'] },
+  // Projéteis
+  milho:    { px:['.yyy.','yYyYy','yyyyy','YyYyY','gyyyg','gYyYg','ggygg','.ggg.','..g..'] },
+  soja:     { px:['.cc.','cccc','cecc','.cc.'] },
+  talaoRTV: { px:['uuuuuuu','wwwwwww','wpppppw','wwwwwww','wpppppw','wwwwwww','wpppwww','wwwwwww'] },
+  talaoRC:  { px:['rrrrrrr','yyyyyyy','yRRRRRy','yyyyyyy','yRRRyyy','yyyyyyy','vvvvvvv','wwwwwww'] },
+  bandeira: { px:['wffff..','wffffff','wffffff','wffff..','w......','w......','w......','w......','w......'] },
+  // Boi Nelore, com cupim
+  boi: { px:[
+    '.k..k.................','.kkkk...www...........','pwwwwp.wwwwwwwwwwww...',
+    '.wkwww.wwwwwwwwwwwwww.','.wwwwwwwwwwwwwwwwwwwwp','.wwwwwwwwwwwwwwwwwwwwp',
+    '.kvvwwwwwwwwwwwwwwwwwp','..kk.pwwwwwwwwwwwwwwwp','.....ppwwwwwwwwwwwwwwp',
+    '......ppwwppppppwwwwwk','......ww.pw....ww.pw.k','......ww.pw....ww.pw..',
+    '......ww.pw....ww.pw..','......kk.kk....kk.kk..'] },
+};
+
+const novoCanvas = (w,h) => { const c=document.createElement('canvas'); c.width=w; c.height=h; return c; };
+
+/** Transforma uma arte em canvas, com contorno automático de 1 px.
+    passo: 0 = parado, 1 ou 2 = perna levantada; chapado = cor única (piscar). */
+function montar(nome, contorno='#23140e', passo=0, chapado=null){
+  const {px,pele} = ARTE[nome], w = Math.max(...px.map(l=>l.length)), h = px.length;
+  const miolo = novoCanvas(w+2,h+2), m = miolo.getContext('2d');
+  px.forEach((linha,y)=>[...linha].forEach((ch,x)=>{
+    if(ch==='.') return;
+    const sobe = passo && y>=16 && (x<8) === (passo===1) ? 1 : 0;
+    m.fillStyle = chapado || (pele && ch==='s' ? pele[0] : pele && ch==='d' ? pele[1] : CORES[ch]);
+    m.fillRect(x+1,y+1-sobe,1,1);
+  }));
+  const sombra = novoCanvas(w+2,h+2), s = sombra.getContext('2d');
+  s.drawImage(miolo,0,0); s.globalCompositeOperation='source-in'; s.fillStyle=contorno; s.fillRect(0,0,w+2,h+2);
+  const fim = novoCanvas(w+2,h+2), f = fim.getContext('2d');
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) f.drawImage(sombra,dx,dy);
+  f.drawImage(miolo,0,0);
+  return fim;
+}
+const SPR = {};
+for(const id of ORDEM) SPR[id] = { quadros:[montar(id,undefined,1),montar(id,undefined,2)], parado:montar(id), branco:montar(id,'#fff',0,'#fff') };
+const TIRO = {}, TIRO_INIMIGO = {};          // tiros inimigos têm contorno vermelho
+for(const id of ['milho','soja','talaoRTV','talaoRC','bandeira']){ TIRO[id]=montar(id); TIRO_INIMIGO[id]=montar(id,'#d4001c'); }
+const BOI = montar('boi','#4a3a2c');
+
+/* =====================================================================
+   3. FONTE DE PIXELS 5x7 (cada caractere da base 32 é uma linha do desenho)
+   ===================================================================== */
+const FONTE = {};
+('A:ehhvhhh B:uhhuhhu C:ehggghe D:uhhhhhu E:vgguggv F:vgguggg G:ehgnhhf H:hhhvhhh I:e44444e J:72222ic K:hikokih L:ggggggv M:hrllhhh '+
+ 'N:hpljhhh O:ehhhhhe P:uhhuggg Q:ehhhlid R:uhhukih S:fgge11u T:v444444 U:hhhhhhe V:hhhhha4 W:hhhllla X:hha4ahh Y:hha4444 Z:v1248gv '+
+ '0:ehjlphe 1:4c4444e 2:eh1248v 3:v2421he 4:26aiv22 5:vgu11he 6:68guhhe 7:v124888 8:ehhehhe 9:ehhf12c .:00000cc ,:0000c48 !:4444404 '+
+ '?:eh12404 -:000v000 +:044v440 /:01248g0 >:8421248 <:248g842 (:2488842 ):8422248')
+  .split(' ').forEach(g=>FONTE[g[0]]=[...g.slice(2)].map(c=>parseInt(c,32)));
+FONTE[':'] = [0,12,12,0,12,12,0];
+// Acentos: lista de [x,y] relativos ao topo da letra
+const ACENTOS = { '́':[[3,-3],[2,-2]], '̃':[[0,-2],[1,-3],[2,-3],[3,-2],[4,-3]], '̂':[[1,-2],[2,-3],[3,-2]], '̧':[[2,7],[1,8]] };
+const cacheTexto = new Map();
+
+/** Devolve um canvas com o texto já desenhado (fica em cache). */
+function letreiro(txt, cor='#fff', sombra='#23140e'){
+  const chave = txt+cor+sombra;
+  if(cacheTexto.has(chave)) return cacheTexto.get(chave);
+  if(cacheTexto.size>400) cacheTexto.clear();
+  const letras = txt.normalize('NFD'), n = [...letras].filter(c=>!ACENTOS[c]).length;
+  const c = novoCanvas(n*6+1,13), g = c.getContext('2d');
+  const pintar = (cor,desl)=>{
+    g.fillStyle=cor; let i=-1;
+    for(const ch of letras){
+      if(ACENTOS[ch]){ for(const [x,y] of ACENTOS[ch]) g.fillRect(i*6+x+desl,y+3+desl,1,1); continue; }
+      i++;
+      (FONTE[ch]||[]).forEach((b,y)=>{ for(let x=0;x<5;x++) if(b>>(4-x)&1) g.fillRect(i*6+x+desl,y+3+desl,1,1); });
+    }
+  };
+  if(sombra) pintar(sombra,1);
+  pintar(cor,0);
+  cacheTexto.set(chave,c);
+  return c;
+}
+/** Escreve na tela. alinha: 0 esquerda, .5 centro, 1 direita. y é o topo das letras. */
+function texto(txt,x,y,{cor,sombra,esc=1,alinha=0}={}){
+  const c = letreiro(txt,cor,sombra);
+  ctx.drawImage(c, Math.round(x-(c.width-1)*esc*alinha), Math.round(y-3*esc), c.width*esc, c.height*esc);
+}
+
+/* =====================================================================
+   4. CENÁRIO RURAL: trechos pré-desenhados que rolam em sequência
+   ===================================================================== */
+let semente = 77;
+const sorte = (a=1,b=0)=>{ semente = semente*16807%2147483647; return b+(a-b)*(semente/2147483647); };
+const ret = (g,cor,x,y,w,h)=>{ g.fillStyle=cor; g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h)); };
+const bola = (g,cor,x,y,r)=>{ g.fillStyle=cor; for(let i=-r;i<=r;i++){ const l=Math.round(Math.sqrt(r*r-i*i)); g.fillRect(Math.round(x)-l,Math.round(y)+i,l*2+1,1); } };
+
+function cerca(g,y,porteira){            // cerca de madeira, com vão para a porteira
+  for(const dy of [0,5]){ ret(g,'#5a3018',0,y+dy+1,L,2); ret(g,'#c99a62',0,y+dy,L,1); }
+  for(let x=4;x<L;x+=16){ ret(g,'#4a2613',x+1,y-4,3,14); ret(g,'#dcb27a',x,y-4,2,13); }
+  if(porteira){ ret(g,'#a8512f',porteira,y-5,34,16); ret(g,'#eee',porteira,y-5,2,15); ret(g,'#eee',porteira+32,y-5,2,15);
+    for(const d of [-2,2,6]) ret(g,'#f4ead2',porteira+2,y+d,30,1); for(let i=0;i<10;i++) ret(g,'#f4ead2',porteira+2+i*3,y+7-i,3,1); }
+}
+function estrada(g,y){                   // carreador de terra vermelha
+  ret(g,'#a8512f',0,y,L,26); ret(g,'#8c3f25',0,y,L,2); ret(g,'#bd6740',0,y+24,L,2);
+  ret(g,'#93452a',0,y+7,L,3); ret(g,'#93452a',0,y+16,L,3);
+  for(let i=0;i<50;i++) ret(g,i%2?'#c27049':'#8c3f25',sorte(L),y+2+sorte(21),2,1);
+}
+function pasto(g,h){
+  ret(g,'#62a03c',0,0,L,h);
+  for(let i=0;i<h*1.6;i++) ret(g,i%3?'#548f33':'#76b34a',sorte(L),sorte(h),i%2?2:1,1);
+}
+function arvore(g,x,y,ipe){
+  bola(g,'rgba(20,40,10,.35)',x+4,y+5,12); ret(g,'#5a3018',x-1,y+4,4,13);
+  const [a,b,c] = ipe ? ['#c98f10','#f2c230','#ffe27a'] : ['#22551f','#2f7028','#4a9438'];
+  for(const [dx,dy,r] of [[-7,1,7],[7,1,7],[0,-5,9],[0,3,8]]) bola(g,a,x+dx,y+dy,r);
+  for(const [dx,dy,r] of [[-7,-1,5],[5,-1,5],[-1,-7,7]]) bola(g,b,x+dx,y+dy,r);
+  for(let i=0;i<14;i++) ret(g,c,x-9+sorte(16),y-12+sorte(14),2,1);
+}
+function celeiro(g,x,y){
+  ret(g,'rgba(30,20,10,.35)',x+6,y+50,66,8);
+  for(let i=0;i<22;i++){ const l = i<10 ? 12+i*1.6 : 28+(i-10)*.6; ret(g,i%4?'#7d8894':'#a9b4be',x+33-l,y+i,l*2,1); }
+  ret(g,'#b5291f',x+2,y+22,62,32); for(let i=0;i<62;i+=5) ret(g,'#8f1d16',x+2+i,y+22,1,32);
+  for(let i=0;i<12;i++) ret(g,'#b5291f',x+33-(6+i*1.5),y+10+i,12+i*3,1);
+  ret(g,'#fff',x+27,y+11,12,9); ret(g,'#3a1a12',x+29,y+13,8,7);
+  ret(g,'#fff',x+18,y+30,30,24); ret(g,'#8f1d16',x+20,y+32,12,22); ret(g,'#8f1d16',x+34,y+32,12,22);
+  for(let i=0;i<22;i++){ const d=i*12/22; ret(g,'#fff',x+20+d,y+32+i,1,1); ret(g,'#fff',x+31-d,y+32+i,1,1); ret(g,'#fff',x+34+d,y+32+i,1,1); ret(g,'#fff',x+45-d,y+32+i,1,1); }
+  ret(g,'#fff',x+2,y+22,16,1); ret(g,'#fff',x+48,y+22,16,1);
+}
+function silo(g,x,y){
+  ret(g,'rgba(30,20,10,.35)',x+4,y+46,24,6);
+  for(let i=0;i<10;i++) ret(g,i<3?'#eef3f6':'#b4c0ca',x+11-i*1.1,y+i,2+i*2.2,1);
+  ret(g,'#c3ced6',x,y+10,24,40); ret(g,'#eef3f6',x+4,y+10,5,40); ret(g,'#8794a0',x+18,y+10,6,40);
+  for(let i=14;i<50;i+=5) ret(g,'#93a0ab',x,y+i,24,1);
+}
+function casa(g,x,y){
+  ret(g,'rgba(30,20,10,.35)',x+4,y+34,52,6);
+  for(let i=0;i<16;i++) ret(g,i%4===3?'#93391f':'#c9582f',x+8-i/2,y+i,36+i,1);
+  ret(g,'#fbf3dc',x+3,y+16,46,20); ret(g,'#2a6fb0',x+3,y+32,46,4);
+  ret(g,'#2a6fb0',x+22,y+20,9,16); ret(g,'#2a6fb0',x+8,y+20,9,8); ret(g,'#2a6fb0',x+36,y+20,9,8);
+}
+
+/** Trechos: cada um tem altura, um pintor e os bois que pastam nele. */
+const TRECHOS = [
+  { h:200, bois:[[176,150]], pintar(g,h){                                   // sede da fazenda
+      pasto(g,h); ret(g,'#a8512f',20,100,150,20); ret(g,'#a8512f',108,100,24,100); ret(g,'#bd6740',20,100,150,2);
+      celeiro(g,24,44); silo(g,100,48); silo(g,128,48); casa(g,172,64);
+      arvore(g,26,152,true); arvore(g,74,164,false); arvore(g,208,30,true); arvore(g,12,24,false); } },
+  { h:220, bois:[], pintar(g,h){                                            // talhão de soja
+      ret(g,'#8c4a2a',0,0,L,h);
+      for(let x=-2;x<L;x+=12) for(let y=0;y<h;y+=6){ const d=sorte(2); ret(g,'#2f6e26',x+d,y,9,5); ret(g,'#438c33',x+d+1,y,6,3); ret(g,'#62ab45',x+d+2+sorte(3),y+1,2,1); } } },
+  { h:210, bois:[[30,40],[92,74],[188,44],[60,150],[150,172]], pintar(g,h){ // pasto com açude
+      pasto(g,h); for(const [x,y,r] of [[168,112,20],[186,116,22],[204,110,18]]) bola(g,'#a8512f',x,y,r+3);
+      for(const [x,y,r] of [[168,112,20],[186,116,22],[204,110,18]]) bola(g,'#3c8fc4',x,y,r);
+      for(let i=0;i<14;i++) ret(g,'#8cc9ea',158+sorte(50),100+sorte(28),6,1);
+      arvore(g,24,100,false); arvore(g,122,30,true); arvore(g,110,186,false); } },
+  { h:220, bois:[], pintar(g,h){                                            // talhão de milho
+      ret(g,'#7c4527',0,0,L,h);
+      for(let y=-4;y<h;y+=11) for(let x=-2;x<L;x+=10){ const a=x+sorte(2),b=y+sorte(2);
+        ret(g,'#336f22',a+3,b,2,11); ret(g,'#4c9430',a,b+3,4,2); ret(g,'#4c9430',a+5,b+5,4,2); ret(g,'#336f22',a,b+5,2,2); ret(g,'#336f22',a+7,b+7,2,2);
+        ret(g,'#d8b04a',a+3,b-1,2,3); if(sorte()>.5) ret(g,'#e8b422',a+5,b+3,2,3); } } },
+  { h:180, bois:[[24,60],[70,100],[120,56],[170,112],[196,64],[110,140]], pintar(g,h){ // curral
+      pasto(g,h); ret(g,'#a86a40',12,38,216,124); for(let i=0;i<260;i++) ret(g,i%2?'#98603a':'#b87a4e',12+sorte(213),38+sorte(122),2,1);
+      for(const x of [12,226]) for(let y=34;y<162;y+=12){ ret(g,'#5a3018',x+1,y,3,11); ret(g,'#dcb27a',x,y,2,9); }
+      for(const y of [38,160]) for(let x=12;x<228;x+=12){ ret(g,'#dcb27a',x,y-3,2,8); ret(g,'#c99a62',x,y-1,12,1); ret(g,'#5a3018',x,y,12,1); }
+      ret(g,'#6b3a1e',84,86,60,8); ret(g,'#f2c230',86,87,56,4); arvore(g,208,20,true); arvore(g,36,18,false); } },
+];
+// Cada trecho recebe embaixo um carreador com cerca dos dois lados
+let alturaFundo = 0;
+for(const t of TRECHOS){
+  t.total = t.h+50; t.img = novoCanvas(L,t.total);
+  const g = t.img.getContext('2d');
+  t.pintar(g,t.h); ret(g,'#62a03c',0,t.h,L,12); estrada(g,t.h+12); ret(g,'#62a03c',0,t.h+38,L,12);
+  cerca(g,t.h+3,102); cerca(g,t.h+42,102);
+  t.base = alturaFundo; alturaFundo += t.total;
+  t.bois = t.bois.map(([x,y],i)=>({x,y,fase:i*2.1,vira:i%2}));
+}
+let rolagem = 0;
+function desenharFundo(){
+  for(const t of TRECHOS){
+    // o trecho desce e volta para o topo quando sai da tela
+    let y = (A - t.base - t.total + rolagem) % alturaFundo;
+    if(y < -t.total) y += alturaFundo;
+    if(y >= A) y -= alturaFundo;
+    if(y <= -t.total || y >= A) continue;
+    ctx.drawImage(t.img,0,y);
+    for(const b of t.bois){              // bois andam devagar e balançam ao pastar
+      const x = b.x+Math.sin(relogio*.4+b.fase)*6, indo = Math.cos(relogio*.4+b.fase)>0, by = y+b.y+(Math.sin(relogio*2+b.fase)>.6?1:0);
+      ctx.fillStyle='rgba(20,30,10,.3)'; ctx.fillRect(x+5,by+14,16,2);
+      ctx.save(); ctx.translate(x+(indo?24:0),by); if(indo) ctx.scale(-1,1); ctx.drawImage(BOI,0,0); ctx.restore();
+    }
+  }
+  ctx.fillStyle='rgba(14,30,12,.24)'; ctx.fillRect(0,0,L,A);   // escurece para destacar a ação
+}
+
+/* =====================================================================
+   5. SOM: bipes gerados no navegador
+   ===================================================================== */
+let audio = null, som = true;
+function ligarAudio(){ try{ audio ??= new AudioContext(); if(audio.state==='suspended') audio.resume().catch(()=>{}); }catch{} }
+function bipe(de,ate,dur,tipo='square',vol=.04,atraso=0){
+  if(!som || !audio || audio.state!=='running') return;
+  const t=audio.currentTime+atraso, o=audio.createOscillator(), v=audio.createGain();
+  o.type=tipo; o.frequency.setValueAtTime(de,t); o.frequency.exponentialRampToValueAtTime(ate,t+dur);
+  v.gain.setValueAtTime(vol,t); v.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(v).connect(audio.destination); o.start(t); o.stop(t+dur);
+}
+const SOM = {
+  tiro:()=>bipe(720,300,.07,'square',.02), acerto:()=>bipe(260,70,.14,'sawtooth',.05),
+  dano:()=>bipe(320,40,.5,'sawtooth',.08), escolha:()=>bipe(440,660,.06),
+  onda:()=>[392,523,659].forEach((f,i)=>bipe(f,f,.1,'square',.035,i*.1)),
+  fim:()=>[392,330,262,196].forEach((f,i)=>bipe(f,f*.98,.2,'square',.04,i*.18)),
+};
+
+/* =====================================================================
+   6. ESTADO E REGRAS
+   ===================================================================== */
+const tela = document.getElementById('tela'), ctx = tela.getContext('2d');
+const aviso = document.getElementById('aviso');
+const semMovimento = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let relogio = 0, estado = 'menu';        // menu | jogo | pausa | fim
+let escolhido = 0, opcaoFim = 0, tempoFim = 0, recorde = 0, bateuRecorde = false;
+// a chave mantém o nome antigo para não apagar recordes já salvos
+try{ recorde = +localStorage.getItem('talao-recorde') || 0; }catch{}
+let j, grupo, inimigos, balas, balasInimigas, efeitos, onda, pontos, acertos, sequencia, espera, tTiro, tMergulho, tremor;
+
+const aleatorio = lista => lista[Math.floor(Math.random()*lista.length)];
+const limitar = (v,a,b) => Math.max(a,Math.min(b,v));
+const multiplicador = () => Math.min(PONTOS.multiplicadorMax, 1+Math.floor(sequencia/PONTOS.acertosPorNivel));
+
+function iniciarPartida(){
+  j = { id:ORDEM[escolhido], x:L/2, y:A-22, vidas:JOGADOR.vidas, inv:1, recarga:0, alterna:0, andando:false };
+  inimigos=[]; balas=[]; balasInimigas=[]; efeitos=[]; onda=0; pontos=0; acertos=0; sequencia=0; tremor=0;
+  estado='jogo'; arrasto=null; proximaOnda();
+  aviso.textContent = 'Partida iniciada com '+PERSONAGENS[j.id].nome;
+}
+
+function proximaOnda(){
+  onda++; espera = ONDAS.intervalo; tTiro = 1; tMergulho = 3; balasInimigas = [];
+  const outros = ORDEM.filter(id=>id!==j.id);                // inimigos = os outros três personagens
+  const total = Math.min(ONDAS.inimigosMax, ONDAS.inimigosInicio+(onda-1)*ONDAS.inimigosPorOnda);
+  const linhas = Math.max(onda<3?2:3, Math.ceil(total/ONDAS.colunasMax));
+  grupo = { x:L/2, y:-linhas*26, alvoY:48, dir:onda%2?1:-1, total };
+  let feitos = 0;
+  for(let l=0;l<linhas;l++){
+    const n = Math.ceil((total-feitos)/(linhas-l)), id = outros[(l+onda)%3]; feitos += n;
+    for(let c=0;c<n;c++) inimigos.push({ id, ox:(c-(n-1)/2)*25, oy:l*26, x:0, y:-40, vida:PERSONAGENS[id].vida, fase:c*.8+l, modo:'formacao', pisca:0 });
+  }
+  SOM.onda();
+}
+
+/* ---------- Armas do jogador ---------- */
+function atirar(){
+  const t = (tipo,dx,vx,vy,extra={}) => balas.push({ tipo, x:j.x+dx, x0:j.x+dx, y:j.y-13, vx, vy, t:0, dano:1, fura:0, atingidos:[], ...extra });
+  j.recarga = PERSONAGENS[j.id].espera;
+  if(j.id==='produtor'){
+    if(j.alterna++%2===0) t('milho',0,0,-270,{dano:2});
+    else for(const vx of [-48,0,48]) t('soja',0,vx,-230);
+  }
+  if(j.id==='rtv') for(const dx of [-7,7]) t('talaoRTV',dx,0,-240,{gira:8});
+  if(j.id==='rc')  t('talaoRC',0,0,-300,{gira:14});
+  if(j.id==='atv') t('bandeira',0,0,-235,{ginga:16,fura:1});
+  SOM.tiro();
+}
+
+/* ---------- Armas dos inimigos ---------- */
+function tiroInimigo(e){
+  const v = Math.min(ATAQUE.velBalaMax, ATAQUE.velBala+(onda-1)*ATAQUE.velBalaPorOnda);
+  const b = { x:e.x, x0:e.x, y:e.y+10, vx:0, vy:v, t:0 };
+  if(e.id==='produtor') b.tipo = Math.random()<.5?'milho':'soja';
+  if(e.id==='rtv'){ b.tipo='talaoRTV'; b.gira=6; b.vx=limitar((j.x-e.x)/Math.max(60,j.y-e.y)*v,-50,50); }   // mira no jogador
+  if(e.id==='rc'){ b.tipo='talaoRC'; b.gira=10; b.vy=v*1.25; }                                              // mais rápido
+  if(e.id==='atv'){ b.tipo='bandeira'; b.ginga=18; b.vy=v*.85; }                                            // cai em zigue-zague
+  balasInimigas.push(b);
+}
+
+function moverBala(b,dt){
+  b.t+=dt; b.y+=b.vy*dt; b.x0+=b.vx*dt;
+  b.x = b.x0 + (b.ginga ? Math.sin(b.t*9)*b.ginga : 0);
+}
+
+function particulas(x,y,cores,n=14){
+  for(let i=0;i<n;i++){ const a=Math.random()*6.28, v=20+Math.random()*70; efeitos.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.5,cor:aleatorio(cores),r:1+Math.random()*2}); }
+}
+const CORES_POEIRA = { produtor:['#ffd23c','#e03a2c','#f4dfa4'], rtv:['#1f7cf0','#fff','#e2cc96'], rc:['#fff','#ffd23c','#e03a2c'], atv:['#ff8420','#ff4d1f','#e2cc96'] };
+
+function acertar(e,dano){
+  e.vida -= dano; e.pisca=.08;
+  if(e.vida>0){ bipe(500,400,.05); return; }
+  e.morto = true; acertos++; sequencia++;
+  const ganho = PONTOS[e.id]*multiplicador()*(e.modo==='mergulho'?PONTOS.mergulho:1);
+  pontos += ganho;
+  particulas(e.x,e.y,CORES_POEIRA[e.id]);
+  efeitos.push({ x:e.x, y:e.y, vx:0, vy:-24, t:.7, txt:'+'+ganho });
+  SOM.acerto();
+}
+
+function perderVida(){
+  j.vidas--; j.inv=JOGADOR.invencivel; sequencia=0; tremor=.3; balasInimigas=[];
+  particulas(j.x,j.y,CORES_POEIRA[j.id],26); SOM.dano();
+  if(j.vidas>0) return;
+  estado='fim'; tempoFim=0; opcaoFim=0; bateuRecorde = pontos>recorde; SOM.fim();
+  if(bateuRecorde){ recorde=pontos; try{ localStorage.setItem('talao-recorde',recorde); }catch{} }
+  aviso.textContent = `Fim de jogo. ${pontos} pontos, onda ${onda}.`;
+}
+
+const perto = (a,b,dx,dy) => Math.abs(a.x-b.x)<dx && Math.abs(a.y-b.y)<dy;
+
+function atualizarInimigos(dt){
+  const vivos = inimigos.length;
+  const pressa = 1+ONDAS.pressaPoucos*(1-vivos/grupo.total);
+  const vel = Math.min(ONDAS.velocidadeMax, ONDAS.velocidadeInicio+(onda-1)*ONDAS.velocidadePorOnda)*pressa;
+  // Formação: anda de lado, inverte e desce ao chegar na borda
+  if(grupo.y<grupo.alvoY) grupo.y = Math.min(grupo.alvoY, grupo.y+(grupo.y<40?90:30)*dt);
+  grupo.x += grupo.dir*vel*dt;
+  const xs = inimigos.filter(e=>e.modo==='formacao').map(e=>grupo.x+e.ox);
+  if(xs.length && ((grupo.dir>0 && Math.max(...xs)>L-14) || (grupo.dir<0 && Math.min(...xs)<14))){ grupo.dir*=-1; grupo.alvoY+=ONDAS.descida; }
+  grupo.x = limitar(grupo.x,-60,L+60);
+
+  const velM = Math.min(ATAQUE.velMergulhoMax, ATAQUE.velMergulho+(onda-1)*ATAQUE.velMergulhoPorOnda);
+  for(const e of inimigos){
+    e.pisca -= dt;
+    const casaX = limitar(grupo.x+e.ox+(e.id==='atv'?Math.sin(relogio*3+e.fase)*4:0),10,L-10), casaY = grupo.y+e.oy;
+    if(e.modo==='formacao'){
+      e.x=casaX; e.y=casaY;
+      if(e.y>A+14) e.oy -= A+40;                             // passou direto: volta por cima
+    }else if(e.modo==='mergulho'){
+      e.tm+=dt; e.y+=velM*dt;
+      e.x = limitar(e.x+limitar(j.x-e.x,-45,45)*dt*1.1+Math.cos(e.tm*4)*60*dt,10,L-10);
+      if(e.y>A+14){ e.y=-16; e.modo='volta'; }
+    }else{                                                   // volta para o lugar na formação
+      const dx=casaX-e.x, dy=casaY-e.y, d=Math.hypot(dx,dy), p=130*dt;
+      if(d<=p) e.modo='formacao'; else { e.x+=dx/d*p; e.y+=dy/d*p; }
+    }
+  }
+  if(grupo.y<40) return;                                     // só atacam depois de entrar na tela
+  if((tTiro-=dt)<=0){
+    tTiro = Math.max(ATAQUE.tiroMin, ATAQUE.tiroInicio-(onda-1)*ATAQUE.tiroMenosPorOnda)*(.7+Math.random()*.6);
+    const aptos = inimigos.filter(e=>e.y>20 && e.y<A-110);
+    if(aptos.length && balasInimigas.length<Math.min(ATAQUE.balasMax,ATAQUE.balasInicio+onda-1)) tiroInimigo(aleatorio(aptos));
+  }
+  if((tMergulho-=dt)<=0){
+    tMergulho = Math.max(ATAQUE.mergulhoMin, ATAQUE.mergulhoInicio-(onda-1)*ATAQUE.mergulhoMenosPorOnda);
+    const prontos = inimigos.filter(e=>e.modo==='formacao' && e.y>20 && e.y<A-130), rcs = prontos.filter(e=>e.id==='rc');
+    const e = aleatorio(rcs.length?rcs:prontos);             // o RC é quem mais parte para cima
+    if(e){ e.modo='mergulho'; e.tm=0; }
+  }
+}
+
+function atualizar(dt){
+  relogio += dt;
+  if(!semMovimento || estado==='jogo') rolagem = (rolagem+VEL_FUNDO*dt)%alturaFundo;
+  if(estado==='fim') tempoFim+=dt;
+  if(estado==='menu') return;
+  for(const p of efeitos){ p.t-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; }
+  efeitos = efeitos.filter(p=>p.t>0);
+  tremor = Math.max(0,tremor-dt);
+  if(estado!=='jogo') return;
+
+  // Jogador
+  const dir = (tecla.dir?1:0)-(tecla.esq?1:0), antes = j.x;
+  j.x += dir*JOGADOR.velocidade*dt;
+  if(arrasto) j.x += limitar(arrasto.alvo-j.x,-JOGADOR.velocidade*1.6*dt,JOGADOR.velocidade*1.6*dt);
+  j.x = limitar(j.x,12,L-12); j.andando = Math.abs(j.x-antes)>.05;
+  j.inv-=dt; j.recarga-=dt;
+  if((tecla.tiro||arrasto) && j.recarga<=0) atirar();
+
+  // Ondas
+  if(espera>0) espera-=dt; else atualizarInimigos(dt);
+
+  // Tiros do jogador contra inimigos
+  for(const b of balas){
+    moverBala(b,dt);
+    for(const e of inimigos){
+      if(e.morto || b.fim || b.atingidos.includes(e) || e.y<12 || !perto(b,e,11,13)) continue;
+      acertar(e,b.dano); b.atingidos.push(e);
+      if(b.fura-->0) continue;
+      b.fim = true;
+    }
+  }
+  balas = balas.filter(b=>!b.fim && b.y>14);
+  inimigos = inimigos.filter(e=>!e.morto);
+
+  // Tiros e corpos inimigos contra o jogador
+  for(const b of balasInimigas) moverBala(b,dt);
+  balasInimigas = balasInimigas.filter(b=>b.y<A+10);
+  if(j.inv<=0){
+    const corpo = inimigos.find(e=>perto(e,j,12,15));
+    if(corpo) acertar(corpo,9);
+    inimigos = inimigos.filter(e=>!e.morto);
+    if(corpo || balasInimigas.some(b=>perto(b,j,8,10))) perderVida();
+  }
+  if(estado==='jogo' && !inimigos.length) proximaOnda();
+}
+
+/* =====================================================================
+   7. DESENHO
+   ===================================================================== */
+const centro = (img,x,y,esc=1) => ctx.drawImage(img,x-img.width*esc/2,y-img.height*esc/2,img.width*esc,img.height*esc);
+function pessoa(id,x,y,{anda=true,fase=0,pisca=false}={}){
+  ctx.fillStyle='rgba(15,20,8,.4)'; ctx.fillRect(x-7,y+9,14,3);
+  centro(pisca?SPR[id].branco : anda?SPR[id].quadros[Math.floor(relogio*6+fase)&1] : SPR[id].parado, x, y);
+}
+function desenharBala(b,imgs){
+  ctx.save(); ctx.translate(b.x,b.y);
+  if(b.gira) ctx.rotate(Math.floor(b.t*b.gira)*Math.PI/4);
+  else if(b.ginga) ctx.rotate(Math.cos(b.t*9)*.35);
+  centro(imgs[b.tipo],0,0,imgs===TIRO_INIMIGO?1.3:1); ctx.restore();
+}
+function painel(x,y,w,h,fundo='#2a160e',borda='#f2c230'){
+  ctx.fillStyle=borda; ctx.fillRect(x,y,w,h); ctx.fillStyle=fundo; ctx.fillRect(x+2,y+2,w-4,h-4);
+}
+function botao(r,txt,ativo){
+  painel(r.x,r.y,r.w,r.h,ativo?'#f2c230':'#6a2c19',ativo?'#fff':'#2a160e');
+  texto(txt,r.x+r.w/2,r.y+r.h/2-3,{cor:ativo?'#2a160e':'#fff',sombra:ativo?'#ffe27a':'#23140e',alinha:.5});
+}
+
+// Áreas tocáveis
+const CARTAS = ORDEM.map((_,i)=>({x:10+(i%2)*113,y:56+(i>>1)*92,w:107,h:86}));
+const B_JOGAR = {x:60,y:306,w:120,h:26}, B_DENOVO = {x:40,y:236,w:160,h:28}, B_TROCAR = {x:40,y:272,w:160,h:28};
+
+function desenharMenu(){
+  ctx.fillStyle='rgba(14,24,10,.35)'; ctx.fillRect(0,0,L,A);
+  texto('MORCEGAGEM GAME',L/2,15,{esc:2,alinha:.5,cor:'#ffd23c',sombra:'#8f1d16'});
+  texto('ESCOLHA SEU PERSONAGEM',L/2,40,{alinha:.5});
+  ORDEM.forEach((id,i)=>{
+    const c=CARTAS[i], sel=i===escolhido, p=PERSONAGENS[id];
+    painel(c.x,c.y,c.w,c.h,sel?'#a8512f':'#33502a',sel?'#ffd23c':'#1b2c16');
+    centro(sel?SPR[id].quadros[Math.floor(relogio*5)&1]:SPR[id].parado,c.x+34,c.y+37,3);
+    // a arma sobe ao lado do personagem escolhido
+    p.icones.forEach((t,k)=>{
+      const x=c.x+(p.icones.length>1?76+k*17:85), sobe = sel&&!semMovimento ? (relogio*40+k*(id==='rtv'?0:22))%44 : 22;
+      centro(TIRO[t],x,c.y+58-sobe,t==='soja'?2:1.5);
+    });
+    texto(p.curto,c.x+c.w/2,c.y+c.h-12,{alinha:.5,cor:sel?'#ffd23c':'#fff'});
+  });
+  const p = PERSONAGENS[ORDEM[escolhido]];
+  painel(10,242,220,56);
+  texto(p.nome,L/2,250,{alinha:.5,cor:'#ffd23c'});
+  texto(p.arma[0],L/2,267,{alinha:.5}); texto(p.arma[1],L/2,281,{alinha:.5});
+  botao(B_JOGAR,'JOGAR',true);
+  texto(recorde?'RECORDE: '+recorde:'SETAS OU A/D MOVEM, ESPAÇO ATIRA',L/2,343,{alinha:.5});
+}
+
+function desenharPlacar(){
+  ctx.fillStyle='#2a160e'; ctx.fillRect(0,0,L,18); ctx.fillStyle='#f2c230'; ctx.fillRect(0,18,L,1);
+  texto(String(pontos).padStart(6,'0'),6,6,{cor:'#ffd23c'});
+  texto('X'+multiplicador(),50,6,{cor:multiplicador()>1?'#8ee85a':'#c9a98e'});
+  texto('ONDA '+onda,L/2,6,{alinha:.5});
+  for(let i=0;i<j.vidas;i++) ctx.drawImage(SPR[j.id].parado,0,0,18,12,L-22-i*20,4,18,12);   // rostos = vidas
+}
+
+function desenharJogo(){
+  ctx.save();
+  if(tremor>0 && !semMovimento) ctx.translate((Math.random()-.5)*5,(Math.random()-.5)*5);
+  for(const e of inimigos) if(e.y>-20) pessoa(e.id,e.x,e.y,{fase:e.fase,pisca:e.pisca>0});
+  for(const b of balas) desenharBala(b,TIRO);
+  if(j.vidas>0 && (j.inv<=0 || Math.floor(relogio*12)%2)) pessoa(j.id,j.x,j.y,{anda:j.andando});
+  for(const b of balasInimigas) desenharBala(b,TIRO_INIMIGO);
+  for(const p of efeitos) if(p.txt) texto(p.txt,p.x,p.y-10,{alinha:.5,cor:'#ffe27a'}); else { ctx.fillStyle=p.cor; ctx.fillRect(p.x,p.y,p.r,p.r); }
+  ctx.restore();
+  desenharPlacar();
+  if(estado==='jogo' && espera>0){
+    texto('ONDA '+onda,L/2,150,{esc:3,alinha:.5,cor:'#ffd23c',sombra:'#8f1d16'});
+    texto(grupo.total+' INIMIGOS NO TALHÃO',L/2,184,{alinha:.5});
+  }
+}
+
+function desenharFim(){
+  ctx.fillStyle='rgba(14,20,10,.6)'; ctx.fillRect(0,18,L,A);
+  painel(20,56,200,260);
+  texto('FIM DE JOGO',L/2,72,{esc:2,alinha:.5,cor:'#ffd23c',sombra:'#8f1d16'});
+  centro(SPR[j.id].parado,L/2,121,2);
+  texto('PONTUAÇÃO FINAL',L/2,154,{alinha:.5});
+  texto(String(pontos),L/2,169,{esc:3,alinha:.5});
+  texto(bateuRecorde?'NOVO RECORDE!':'RECORDE: '+recorde,L/2,201,{alinha:.5,cor:bateuRecorde?'#8ee85a':'#e2cc96'});
+  texto(`ONDA ${onda} - ${acertos} ACERTO${acertos===1?'':'S'}`,L/2,217,{alinha:.5,cor:'#e2cc96'});
+  botao(B_DENOVO,'JOGAR DE NOVO',opcaoFim===0);
+  botao(B_TROCAR,'TROCAR PERSONAGEM',opcaoFim===1);
+}
+
+function desenhar(){
+  const k = tela.width/L;
+  ctx.setTransform(k,0,0,k,0,0); ctx.imageSmoothingEnabled=false;
+  desenharFundo();
+  if(estado==='menu') return desenharMenu();
+  desenharJogo();
+  if(estado==='fim') desenharFim();
+  if(estado==='pausa'){
+    ctx.fillStyle='rgba(14,20,10,.55)'; ctx.fillRect(0,19,L,A);
+    texto('PAUSA',L/2,150,{esc:3,alinha:.5,cor:'#ffd23c',sombra:'#8f1d16'});
+    texto('TOQUE OU APERTE P PARA CONTINUAR',L/2,184,{alinha:.5});
+  }
+}
+
+/* =====================================================================
+   8. CONTROLES: teclado, botões de toque e arrastar o dedo na tela
+   ===================================================================== */
+const tecla = { esq:false, dir:false, tiro:false };
+let arrasto = null;                      // { id, desloc, alvo } enquanto o dedo está na tela
+const MAPA = { ArrowLeft:'esq', KeyA:'esq', ArrowRight:'dir', KeyD:'dir', Space:'tiro' };
+
+function soltarTudo(){ tecla.esq=tecla.dir=tecla.tiro=false; arrasto=null; document.querySelectorAll('#toque .on').forEach(b=>b.classList.remove('on')); }
+function alternarPausa(){ if(estado==='jogo'){ estado='pausa'; soltarTudo(); } else if(estado==='pausa') estado='jogo'; }
+function rotular(b,txt){
+  b.dataset.txt=txt; const c=letreiro(txt,b.dataset.cor||'#fff',b.dataset.cor?'#ffe27a':'#23140e'), v=novoCanvas(c.width,c.height), e=+b.dataset.esc||2;
+  v.getContext('2d').drawImage(c,0,0); v.style.width=c.width*e*.75+'px'; b.replaceChildren(v);
+}
+function alternarSom(){ som=!som; rotular(document.getElementById('bSom'),som?'SOM: SIM (M)':'SOM: NÃO (M)'); }
+function escolher(i){ escolhido=(i+4)%4; SOM.escolha(); aviso.textContent=PERSONAGENS[ORDEM[escolhido]].nome; }
+function confirmarFim(){ if(tempoFim<.7) return; if(opcaoFim===0) iniciarPartida(); else estado='menu'; }
+
+addEventListener('keydown',ev=>{
+  if(ev.ctrlKey||ev.metaKey||ev.altKey) return;
+  const c=ev.code, naBotao = ev.target.tagName==='BUTTON' && (c==='Enter'||c==='Space');
+  if(naBotao) return;
+  if(c.startsWith('Arrow')||c==='Space') ev.preventDefault();
+  ligarAudio();
+  if(MAPA[c]) tecla[MAPA[c]]=true;
+  if(ev.repeat) return;
+  const ok = c==='Space'||c==='Enter', lado = MAPA[c];
+  if(c==='KeyM') alternarSom();
+  else if(c==='KeyP'||c==='Escape') alternarPausa();
+  else if(estado==='pausa' && ok) alternarPausa();
+  else if(estado==='menu'){
+    if(lado==='esq') escolher(escolhido-1);
+    if(lado==='dir') escolher(escolhido+1);
+    if(c==='ArrowUp'||c==='ArrowDown'||c==='KeyW'||c==='KeyS') escolher(escolhido+2);
+    if(/^(Digit|Numpad)[1-4]$/.test(c)) escolher(+c.at(-1)-1);
+    if(ok) iniciarPartida();
+  }else if(estado==='fim'){
+    if(c.startsWith('Arrow')||/^Key[WASD]$/.test(c)){ opcaoFim=1-opcaoFim; SOM.escolha(); }
+    if(ok) confirmarFim();
+  }
+});
+addEventListener('keyup',ev=>{ if(MAPA[ev.code]) tecla[MAPA[ev.code]]=false; });
+
+const ponto = ev => { const r=tela.getBoundingClientRect(), b=tela.clientLeft; return { x:(ev.clientX-r.left-b)/tela.clientWidth*L, y:(ev.clientY-r.top-b)/tela.clientHeight*A }; };
+const dentro = (p,r) => p.x>=r.x && p.x<=r.x+r.w && p.y>=r.y && p.y<=r.y+r.h;
+tela.addEventListener('pointerdown',ev=>{
+  ev.preventDefault(); tela.focus({preventScroll:true}); ligarAudio();
+  const p = ponto(ev);
+  if(estado==='menu'){
+    const i = CARTAS.findIndex(c=>dentro(p,c));
+    if(i>=0) escolher(i); else if(dentro(p,B_JOGAR)) iniciarPartida();
+  }else if(estado==='fim'){
+    if(dentro(p,B_DENOVO)){ opcaoFim=0; confirmarFim(); } else if(dentro(p,B_TROCAR)){ opcaoFim=1; confirmarFim(); }
+  }else if(estado==='pausa') alternarPausa();
+  else if(!arrasto){ try{ tela.setPointerCapture(ev.pointerId); }catch{} arrasto={ id:ev.pointerId, desloc:j.x-p.x, alvo:j.x }; }
+});
+tela.addEventListener('pointermove',ev=>{ if(arrasto?.id===ev.pointerId) arrasto.alvo=limitar(ponto(ev).x+arrasto.desloc,12,L-12); });
+for(const t of ['pointerup','pointercancel']) tela.addEventListener(t,ev=>{ if(arrasto?.id===ev.pointerId) arrasto=null; });
+
+// Botões de toque: no menu e no fim, as setas escolhem e ATIRAR confirma
+for(const [id,acao] of [['bEsq','esq'],['bDir','dir'],['bAtirar','tiro']]){
+  const b=document.getElementById(id);
+  b.addEventListener('pointerdown',ev=>{
+    ev.preventDefault(); ligarAudio(); try{ b.setPointerCapture(ev.pointerId); }catch{}
+    b.classList.add('on'); tecla[acao]=true;
+    if(estado==='menu') acao==='tiro' ? iniciarPartida() : escolher(escolhido+(acao==='dir'?1:-1));
+    else if(estado==='fim') acao==='tiro' ? confirmarFim() : (opcaoFim=1-opcaoFim);
+    else if(estado==='pausa') alternarPausa();
+  });
+  for(const t of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(t,()=>{ b.classList.remove('on'); tecla[acao]=false; });
+}
+document.getElementById('bPausa').addEventListener('click',()=>{ alternarPausa(); tela.focus({preventScroll:true}); });
+document.getElementById('bSom').addEventListener('click',()=>{ alternarSom(); tela.focus({preventScroll:true}); });
+document.querySelectorAll('button').forEach(b=>rotular(b,b.dataset.txt));
+addEventListener('contextmenu',ev=>ev.preventDefault());
+// Pausa sozinho quando a janela perde o foco
+const aoSair = ()=>{ soltarTudo(); if(estado==='jogo') estado='pausa'; };
+addEventListener('blur',aoSair);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) aoSair(); });
+
+/* =====================================================================
+   9. TAMANHO DA TELA E LAÇO PRINCIPAL
+   ===================================================================== */
+const palco = document.getElementById('palco');
+function ajustarTela(){
+  const e = Math.max(.5,Math.min((palco.clientWidth-14)/L,(palco.clientHeight-14)/A));
+  tela.style.boxSizing='content-box'; tela.style.width=L*e+'px'; tela.style.height=A*e+'px';
+  const k = limitar(Math.ceil(e*(devicePixelRatio||1)),1,5);       // escala inteira mantém os pixels nítidos
+  if(tela.width!==L*k){ tela.width=L*k; tela.height=A*k; }
+  desenhar();
+}
+const observador = new ResizeObserver(ajustarTela);
+observador.observe(palco);
+ajustarTela(); tela.focus({preventScroll:true});
+
+let anterior = performance.now();
+function quadro(agora){
+  const dt = Math.min(.04,Math.max(0,(agora-anterior)/1000)); anterior=agora;
+  if(estado!=='pausa') atualizar(dt);
+  desenhar();
+  requestAnimationFrame(quadro);
+}
+requestAnimationFrame(quadro);
+}
+</script>
+</body>
+</html>
