@@ -24,6 +24,15 @@ A cada 8 acertos o multiplicador de pontos sobe, até x8. Perdeu uma vida, volta
 - **RC (Representante Comercial de Vendas):** um talão por vez, em ritmo acelerado.
 - **ATV (Assistente Técnico de Vendas):** bandeirinhas em zigue-zague que atravessam um inimigo.
 
+## Chefões
+
+A cada três ondas anoitece, a música fica tensa e surge um chefão:
+
+- **Lagarta Gigante:** serpenteia pela lavoura, cospe gosma e solta lagartinhas.
+- **Percevejo Gigante:** dispara ferrões e nuvens de fedor, solta filhotes e dá botes no jogador.
+
+Com metade da vida eles ficam furiosos. Vencer rende muitos pontos e devolve uma vida.
+
 ## Categorias
 
 - **Gênero:** Tiro (shoot 'em up)
