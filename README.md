@@ -33,6 +33,10 @@ A cada três ondas anoitece, a música fica tensa e surge um chefão:
 
 Com metade da vida eles ficam furiosos. Vencer rende muitos pontos e devolve uma vida.
 
+## Ranking geral
+
+Quem quiser entra com o @ do Instagram e aparece no ranking com a sua melhor pontuação. O @ fica público no ranking, não pedimos senha, e dá para apagar no próprio jogo, em RANKING > APAGAR MEU @.
+
 ## Categorias
 
 - **Gênero:** Tiro (shoot 'em up)

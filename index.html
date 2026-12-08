@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Morcegagem Game</title>
-<meta name="claude:search" content="Jogo retrô de tiro vertical (shoot 'em up) com tema de agronegócio. O jogador escolhe Produtor Rural, RTV, RC ou ATV e enfrenta ondas dos outros personagens com soja, milho, talões de pedidos e bandeirinhas de campo. Pixel art com fazenda, lavoura, celeiro e gado Nelore rolando ao fundo. A cada três ondas surge um chefão, Lagarta ou Percevejo gigante, com cenário sombrio e música tensa. Lembra Space Invaders, River Raid e Demon Attack.">
+<meta name="claude:search" content="Jogo retrô de tiro vertical (shoot 'em up) com tema de agronegócio. O jogador escolhe Produtor Rural, RTV, RC ou ATV e enfrenta ondas dos outros personagens com soja, milho, talões de pedidos e bandeirinhas de campo. Pixel art com fazenda, lavoura, celeiro e gado Nelore rolando ao fundo. A cada três ondas surge um chefão, Lagarta ou Percevejo gigante, com cenário sombrio e música tensa. Quem entra com o @ do Instagram aparece no ranking geral. Lembra Space Invaders, River Raid e Demon Attack.">
 <link rel="artifact-thumbnail" href="thumb.png">
 <meta name="description" content="Jogo retrô de tiro com tema de agronegócio: escolha Produtor Rural, RTV, RC ou ATV e enfrente os outros no talhão.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -41,6 +41,26 @@ button canvas{image-rendering:pixelated;display:block;pointer-events:none}
 #toque #bAtirar.on{background:#c08d12}
 @media (pointer:coarse){#toque{display:flex}}
 @media (pointer:coarse) and (max-height:520px){#toque button{height:48px}}
+.painel{position:fixed;inset:0;z-index:5;display:flex;justify-content:center;align-items:flex-start;padding:max(4vh,12px) 12px;background:rgba(14,20,10,.72)}
+.painel[hidden]{display:none}
+.caixa{width:100%;max-width:440px;max-height:100%;display:flex;flex-direction:column;gap:12px;padding:16px;background:#2a160e;border:4px solid #f2c230;border-radius:6px;color:#fff;font:700 16px/1.45 'Courier New',ui-monospace,monospace}
+.caixa h2{margin:0;display:grid;place-items:center}
+.caixa h2 canvas{image-rendering:pixelated}
+.caixa p{margin:0}
+.caixa .pequeno{font-size:14px;color:#e2cc96}
+.caixa .campo{display:flex;align-items:center;background:#fff;color:#2a160e;border-radius:4px;padding:0 12px;font-size:20px}
+.caixa input{flex:1;min-width:0;height:50px;border:0;outline:0;background:none;color:#2a160e;font:inherit;user-select:text;-webkit-user-select:text}
+.caixa .campo:focus-within{box-shadow:0 0 0 3px #8ee85a}
+.caixa .erro{color:#ff9a80;min-height:1.45em}
+.caixa .ok{background:#f2c230;box-shadow:inset 0 3px #ffe27a,inset 0 -4px #c08d12}
+.caixa .fila{display:flex;flex-wrap:wrap;gap:8px}
+.caixa .fila button{flex:1}
+#lista{flex:1;min-height:80px;overflow-y:auto;touch-action:pan-y;margin:0;padding:0;list-style:none;overscroll-behavior:contain}
+#lista li{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 8px;border-bottom:1px solid #5a3018}
+#lista li.eu{background:#f2c230;color:#2a160e}
+#lista b{overflow-wrap:anywhere}
+#lista small{display:block;font-size:13px;color:#e2cc96}
+#lista li.eu small{color:#5a3018}
 .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 </head>
@@ -55,6 +75,22 @@ button canvas{image-rendering:pixelated;display:block;pointer-events:none}
   <button id="bDir" data-txt=">" data-esc="4" aria-label="Mover para a direita"></button>
   <button id="bAtirar" data-txt="ATIRAR" data-cor="#2a160e" aria-label="Atirar"></button>
 </div>
+<div class="painel" id="pCadastro" hidden><form class="caixa" role="dialog" aria-modal="true" aria-labelledby="tCad" novalidate>
+  <h2 id="tCad" data-titulo="ENTRE NO RANKING" aria-label="Entre no ranking"></h2>
+  <label for="arroba">Seu @ do Instagram</label>
+  <div class="campo"><span aria-hidden="true">@</span><input id="arroba" name="arroba" maxlength="80" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="eCad nCad"></div>
+  <p class="erro" id="eCad" role="alert"></p>
+  <button class="ok" id="bEntrar" data-txt="ENTRAR" data-cor="#2a160e" aria-label="Entrar"></button>
+  <button type="button" id="bSemRank" data-txt="JOGAR SEM RANKING" aria-label="Continuar sem ranking"></button>
+  <p class="pequeno" id="nCad">Use o seu próprio @. Ele e a sua melhor pontuação ficam visíveis para todo mundo no ranking. Não pedimos senha, e você pode apagar quando quiser.</p>
+</form></div>
+<div class="painel" id="pRanking" hidden><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="tRank">
+  <h2 id="tRank" data-titulo="RANKING GERAL" aria-label="Ranking geral"></h2>
+  <p id="sRank" role="status"></p>
+  <ol id="lista" tabindex="0" aria-label="Posições"></ol>
+  <div class="fila"><button id="bMeu" data-txt="ENTRAR COM MEU @" aria-label="Entrar com meu arroba ou trocar"></button><button id="bApagar" data-txt="APAGAR MEU @" aria-label="Apagar meu arroba do ranking"></button></div>
+  <button class="ok" id="bFechar" data-txt="VOLTAR" data-cor="#2a160e" aria-label="Voltar"></button>
+</div></div>
 <div id="aviso" class="oculto" aria-live="polite"></div>
 
 <script>
@@ -130,6 +166,9 @@ const CHEFES = {
   vidaDevolvida: 1,         // vidas recuperadas ao vencer (sem passar do inicial)
 };
 const NOMES_CHEFES = { lagarta:'LAGARTA GIGANTE', percevejo:'PERCEVEJO GIGANTE' };
+
+// Endereço que guarda o ranking (Google Apps Script). Vazio = jogo sem ranking.
+const URL_RANKING = 'https://script.google.com/macros/s/AKfycbxl1uTlx44FmvN0Jfu0w3Ko0IN335YPoOvfHFdQOrGvzF9L0dYNGw_GlGYAoIvIPd4_/exec';
 
 const VEL_FUNDO = 26;       // rolagem do cenário, px/s
 
@@ -249,6 +288,7 @@ const FONTE = {};
  '?:eh12404 -:000v000 +:044v440 /:01248g0 >:8421248 <:248g842 (:2488842 ):8422248')
   .split(' ').forEach(g=>FONTE[g[0]]=[...g.slice(2)].map(c=>parseInt(c,32)));
 FONTE[':'] = [0,12,12,0,12,12,0];
+FONTE['@'] = [14,17,23,21,23,16,14]; FONTE['_'] = [0,0,0,0,0,0,31];
 // Acentos: lista de [x,y] relativos ao topo da letra
 const ACENTOS = { '́':[[3,-3],[2,-2]], '̃':[[0,-2],[1,-3],[2,-3],[3,-2],[4,-3]], '̂':[[1,-2],[2,-3],[3,-2]], '̧':[[2,7],[1,8]] };
 const cacheTexto = new Map();
@@ -567,6 +607,7 @@ function perderVida(){
   if(j.vidas>0) return;
   estado='fim'; tempoFim=0; opcaoFim=0; bateuRecorde = pontos>recorde; SOM.fim();
   if(bateuRecorde){ recorde=pontos; try{ localStorage.setItem('talao-recorde',recorde); }catch{} }
+  enviarResultado({ pontos, onda, acertos, personagem:j.id });
   aviso.textContent = `Fim de jogo. ${pontos} pontos, onda ${onda}.`;
 }
 
@@ -760,6 +801,81 @@ function atualizar(dt){
   if(estado==='jogo' && !inimigos.length && !chefe) proximaOnda();
 }
 
+/* ---------- Ranking geral (entra só com o @ do Instagram) ---------- */
+const $ = id => document.getElementById(id);
+const guardar = (k,v) => { try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch{} };
+const ler = k => { try{ return localStorage.getItem(k)||''; }catch{ return ''; } };
+let arroba = ler('morcegagem-arroba'), chave = ler('morcegagem-chave');   // a chave permite apagar o @ só neste aparelho
+if(!chave){ chave = [...crypto.getRandomValues(new Uint8Array(12))].map(n=>n.toString(16).padStart(2,'0')).join(''); guardar('morcegagem-chave',chave); }
+let ultimo = null;                       // último ranking recebido: aparece na hora enquanto o novo carrega
+let pendente = null, perguntou = false, posicao = 0, envio = '', aoEntrar = null;    // envio: '' | indo | ok | falhou
+try{ pendente = JSON.parse(ler('morcegagem-pendente')||'null'); }catch{}
+
+/** Aceita "@nome", "nome" ou o link do perfil. Devolve '' se não for um @ válido. */
+function limparArroba(v){
+  const s = v.trim().toLowerCase().replace(/^(https?:\/\/)?(www\.)?instagram\.com\//,'').replace(/[/?#].*$/,'').replace(/^@/,'');
+  return /^(?!.*\.\.)(?!\.)[a-z0-9._]{1,30}$/.test(s) && !s.endsWith('.') ? s : '';
+}
+async function servidor(dados){
+  if(!URL_RANKING) throw new Error('sem ranking');
+  const corte = new AbortController(), t = setTimeout(()=>corte.abort(),20000);
+  try{
+    const r = await fetch(dados ? URL_RANKING : URL_RANKING+'?eu='+encodeURIComponent(arroba), { signal:corte.signal, ...(dados && { method:'POST', body:JSON.stringify({ instagram:arroba, chave, ...dados }) }) });
+    return await r.json();
+  }finally{ clearTimeout(t); }
+}
+/** Guarda o resultado e tenta enviar; sem internet ou sem @, ele espera a próxima chance. */
+async function enviarResultado(res){
+  if(res && res.pontos>0 && (!pendente || res.pontos>pendente.pontos)) pendente = res;
+  guardar('morcegagem-pendente',pendente && JSON.stringify(pendente));
+  if(!arroba || !pendente || envio==='indo') return;
+  const este = pendente; envio = 'indo';
+  try{
+    const r = await servidor(este);
+    if(!r.ok && r.erro==='falha') throw new Error(r.erro);
+    if(r.ok){ posicao = r.posicao; ultimo = r; if(!$('pRanking').hidden) mostrarRanking(r); }
+    envio = r.ok ? 'ok' : 'falhou';
+    if(pendente===este){ pendente = null; guardar('morcegagem-pendente',null); }
+    else enviarResultado();                                  // terminou outra partida enquanto enviava
+    return r;
+  }catch{ envio = 'falhou'; }
+}
+const textoRanking = () => !arroba ? 'ENTRAR NO RANKING' : envio==='indo' ? 'ENVIANDO...' : envio==='falhou' ? 'RANKING (NÃO ENVIOU)' : posicao ? 'RANKING - POSIÇÃO '+posicao : 'VER RANKING';
+const painelAberto = () => !$('pCadastro').hidden || !$('pRanking').hidden;
+function fecharPaineis(){ $('pCadastro').hidden = $('pRanking').hidden = true; soltarTudo(); tela.focus({preventScroll:true}); }
+
+function abrirCadastro(depois, semRank='JOGAR SEM RANKING'){
+  fecharPaineis(); aoEntrar = depois; $('arroba').value = arroba; $('eCad').textContent = ''; rotular($('bSemRank'),semRank);
+  $('pCadastro').hidden = false; $('arroba').focus();
+}
+function querJogar(){                                        // pergunta o @ uma vez; quem não quiser joga igual
+  if(arroba || perguntou || !URL_RANKING) return iniciarPartida();
+  perguntou = true; abrirCadastro(iniciarPartida);
+}
+async function abrirRanking(){
+  if(estado==='fim' && !arroba && URL_RANKING && !perguntouFim){ perguntouFim = true; return abrirCadastro(abrirRanking,'SÓ VER O RANKING'); }
+  fecharPaineis(); $('pRanking').hidden = false; $('lista').replaceChildren(); $('sRank').textContent = 'Carregando...'; $('bFechar').focus();
+  rotular($('bMeu'),arroba?'TROCAR @':'ENTRAR COM MEU @'); $('bApagar').hidden = !arroba; rotular($('bApagar'),'APAGAR MEU @'); $('bApagar').dataset.certeza = '';
+  if(ultimo) mostrarRanking(ultimo);
+  try{
+    if(arroba && pendente && envio!=='indo' && await enviarResultado()) return;
+    mostrarRanking(await servidor());
+  }catch{ if(!ultimo) $('sRank').textContent = URL_RANKING ? 'Não consegui carregar o ranking. Confira a internet e tente de novo.' : 'O ranking ainda não está ligado.'; }
+}
+let perguntouFim = false;
+function mostrarRanking(r){
+  if(!r.ok) throw new Error(r.erro);
+  ultimo = r; posicao = r.posicao;
+  $('sRank').textContent = !r.total ? 'Ninguém pontuou ainda. Seja o primeiro!' : r.posicao ? `Você está em ${r.posicao}º de ${r.total}.` : `${r.total} ${r.total===1?'jogador':'jogadores'} no ranking.`;
+  const item = (x,pos)=>{
+    const li = document.createElement('li'), n = document.createElement('span'), quem = document.createElement('span'), b = document.createElement('b'), d = document.createElement('small'), p = document.createElement('span');
+    n.textContent = pos+'º'; b.textContent = '@'+x.nome; d.textContent = `${PERSONAGENS[x.personagem]?.curto||''}, onda ${x.onda}`; p.textContent = x.pontos.toLocaleString('pt-BR');
+    quem.append(b,d); li.append(n,quem,p); if(x.nome===arroba) li.className = 'eu';
+    return li;
+  };
+  $('lista').replaceChildren(...r.top.map((x,i)=>item(x,i+1)), ...(r.meu && r.posicao>r.top.length ? [item(r.meu,r.posicao)] : []));
+}
+
 /* =====================================================================
    7. DESENHO
    ===================================================================== */
@@ -850,7 +966,8 @@ function botao(r,txt,ativo){
 
 // Áreas tocáveis
 const CARTAS = ORDEM.map((_,i)=>({x:10+(i%2)*113,y:56+(i>>1)*92,w:107,h:86}));
-const B_JOGAR = {x:60,y:306,w:120,h:26}, B_DENOVO = {x:40,y:236,w:160,h:28}, B_TROCAR = {x:40,y:272,w:160,h:28};
+const B_JOGAR = {x:10,y:306,w:134,h:26}, B_RANK = {x:152,y:306,w:78,h:26};
+const B_FIM = [0,1,2].map(i=>({x:34,y:229+i*28,w:172,h:25}));   // jogar de novo, ranking, trocar personagem
 
 function desenharMenu(){
   ctx.fillStyle='rgba(14,24,10,.35)'; ctx.fillRect(0,0,L,A);
@@ -871,8 +988,8 @@ function desenharMenu(){
   painel(10,242,220,56);
   texto(p.nome,L/2,250,{alinha:.5,cor:'#ffd23c'});
   texto(p.arma[0],L/2,267,{alinha:.5}); texto(p.arma[1],L/2,281,{alinha:.5});
-  botao(B_JOGAR,'JOGAR',true);
-  texto(recorde?'RECORDE: '+recorde:'SETAS OU A/D MOVEM, ESPAÇO ATIRA',L/2,343,{alinha:.5});
+  botao(B_JOGAR,'JOGAR',true); botao(B_RANK,'RANKING',false);
+  texto(arroba?'@'+arroba.toUpperCase():recorde?'RECORDE: '+recorde:'SETAS OU A/D MOVEM, ESPAÇO ATIRA',L/2,343,{alinha:.5});
 }
 
 function desenharPlacar(){
@@ -916,8 +1033,7 @@ function desenharFim(){
   texto(String(pontos),L/2,169,{esc:3,alinha:.5});
   texto(bateuRecorde?'NOVO RECORDE!':'RECORDE: '+recorde,L/2,201,{alinha:.5,cor:bateuRecorde?'#8ee85a':'#e2cc96'});
   texto(`ONDA ${onda} - ${acertos} ACERTO${acertos===1?'':'S'}`,L/2,217,{alinha:.5,cor:'#e2cc96'});
-  botao(B_DENOVO,'JOGAR DE NOVO',opcaoFim===0);
-  botao(B_TROCAR,'TROCAR PERSONAGEM',opcaoFim===1);
+  ['JOGAR DE NOVO',textoRanking(),'TROCAR PERSONAGEM'].forEach((t,i)=>botao(B_FIM[i],t,opcaoFim===i));
 }
 
 function desenhar(){
@@ -949,10 +1065,11 @@ function rotular(b,txt){
 }
 function alternarSom(){ som=!som; rotular(document.getElementById('bSom'),som?'SOM: SIM (M)':'SOM: NÃO (M)'); }
 function escolher(i){ escolhido=(i+4)%4; SOM.escolha(); aviso.textContent=PERSONAGENS[ORDEM[escolhido]].nome; }
-function confirmarFim(){ if(tempoFim<.7) return; if(opcaoFim===0) iniciarPartida(); else { estado='menu'; chefe=null; } }
+function confirmarFim(){ if(tempoFim<.7) return; if(opcaoFim===0) iniciarPartida(); else if(opcaoFim===1) abrirRanking(); else { estado='menu'; chefe=null; } }
 
 addEventListener('keydown',ev=>{
   if(ev.ctrlKey||ev.metaKey||ev.altKey) return;
+  if(painelAberto()){ if(ev.code==='Escape') fecharPaineis(); return; }
   const c=ev.code, naBotao = ev.target.tagName==='BUTTON' && (c==='Enter'||c==='Space');
   if(naBotao) return;
   if(c.startsWith('Arrow')||c==='Space') ev.preventDefault();
@@ -968,14 +1085,17 @@ addEventListener('keydown',ev=>{
     if(lado==='dir') escolher(escolhido+1);
     if(c==='ArrowUp'||c==='ArrowDown'||c==='KeyW'||c==='KeyS') escolher(escolhido+2);
     if(/^(Digit|Numpad)[1-4]$/.test(c)) escolher(+c.at(-1)-1);
-    if(ok) iniciarPartida();
+    if(c==='KeyR') abrirRanking();
+    if(ok){ ev.preventDefault(); querJogar(); }
   }else if(estado==='fim'){
-    if(c.startsWith('Arrow')||/^Key[WASD]$/.test(c)){ opcaoFim=1-opcaoFim; SOM.escolha(); }
-    if(ok) confirmarFim();
+    if(c.startsWith('Arrow')||/^Key[WASD]$/.test(c)){ opcaoFim=(opcaoFim+(/Up|Left|KeyW|KeyA/.test(c)?2:1))%3; SOM.escolha(); }
+    if(ok){ ev.preventDefault(); confirmarFim(); }
   }
 });
 addEventListener('keyup',ev=>{ if(MAPA[ev.code]) tecla[MAPA[ev.code]]=false; });
 
+// Painéis abrem quando o dedo sai da tela; assim o mesmo toque não aperta um botão deles e o teclado do celular abre
+const depoisDoToque = f => addEventListener('click',()=>f(),{once:true});
 const ponto = ev => { const r=tela.getBoundingClientRect(), b=tela.clientLeft; return { x:(ev.clientX-r.left-b)/tela.clientWidth*L, y:(ev.clientY-r.top-b)/tela.clientHeight*A }; };
 const dentro = (p,r) => p.x>=r.x && p.x<=r.x+r.w && p.y>=r.y && p.y<=r.y+r.h;
 tela.addEventListener('pointerdown',ev=>{
@@ -983,9 +1103,10 @@ tela.addEventListener('pointerdown',ev=>{
   const p = ponto(ev);
   if(estado==='menu'){
     const i = CARTAS.findIndex(c=>dentro(p,c));
-    if(i>=0) escolher(i); else if(dentro(p,B_JOGAR)) iniciarPartida();
+    if(i>=0) escolher(i); else if(dentro(p,B_JOGAR)) depoisDoToque(querJogar); else if(dentro(p,B_RANK)) depoisDoToque(abrirRanking);
   }else if(estado==='fim'){
-    if(dentro(p,B_DENOVO)){ opcaoFim=0; confirmarFim(); } else if(dentro(p,B_TROCAR)){ opcaoFim=1; confirmarFim(); }
+    const i = B_FIM.findIndex(b=>dentro(p,b));
+    if(i>=0){ opcaoFim=i; i===1 ? depoisDoToque(confirmarFim) : confirmarFim(); }
   }else if(estado==='pausa') alternarPausa();
   else if(!arrasto){ try{ tela.setPointerCapture(ev.pointerId); }catch{} arrasto={ id:ev.pointerId, desloc:j.x-p.x, alvo:j.x }; }
 });
@@ -998,8 +1119,8 @@ for(const [id,acao] of [['bEsq','esq'],['bDir','dir'],['bAtirar','tiro']]){
   b.addEventListener('pointerdown',ev=>{
     ev.preventDefault(); ligarAudio(); try{ b.setPointerCapture(ev.pointerId); }catch{}
     b.classList.add('on'); tecla[acao]=true;
-    if(estado==='menu') acao==='tiro' ? iniciarPartida() : escolher(escolhido+(acao==='dir'?1:-1));
-    else if(estado==='fim') acao==='tiro' ? confirmarFim() : (opcaoFim=1-opcaoFim);
+    if(estado==='menu') acao==='tiro' ? depoisDoToque(querJogar) : escolher(escolhido+(acao==='dir'?1:-1));
+    else if(estado==='fim') acao==='tiro' ? depoisDoToque(confirmarFim) : (opcaoFim=(opcaoFim+(acao==='dir'?1:2))%3);
     else if(estado==='pausa') alternarPausa();
   });
   for(const t of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(t,()=>{ b.classList.remove('on'); tecla[acao]=false; });
@@ -1007,6 +1128,28 @@ for(const [id,acao] of [['bEsq','esq'],['bDir','dir'],['bAtirar','tiro']]){
 document.getElementById('bPausa').addEventListener('click',()=>{ alternarPausa(); tela.focus({preventScroll:true}); });
 document.getElementById('bSom').addEventListener('click',()=>{ alternarSom(); tela.focus({preventScroll:true}); });
 document.querySelectorAll('button').forEach(b=>rotular(b,b.dataset.txt));
+document.querySelectorAll('[data-titulo]').forEach(h=>{ const c=letreiro(h.dataset.titulo,'#ffd23c','#8f1d16'), v=novoCanvas(c.width,c.height); v.getContext('2d').drawImage(c,0,0); v.style.width=c.width*2.4+'px'; h.append(v); });
+$('pCadastro').addEventListener('submit',ev=>{
+  ev.preventDefault(); const novo = limparArroba($('arroba').value);
+  if(!novo){ $('eCad').textContent = 'Esse @ não parece certo. Use só letras, números, ponto e _.'; $('arroba').focus(); return; }
+  if(novo!==arroba){ arroba = novo; ultimo = null; posicao = 0; envio = ''; guardar('morcegagem-arroba',arroba); }
+  fecharPaineis(); enviarResultado(); aoEntrar?.();
+});
+$('bSemRank').addEventListener('click',()=>{ fecharPaineis(); aoEntrar?.(); });
+$('bFechar').addEventListener('click',fecharPaineis);
+$('bMeu').addEventListener('click',()=>abrirCadastro(abrirRanking,'CANCELAR'));
+$('bApagar').addEventListener('click',async()=>{
+  const b = $('bApagar');
+  if(!b.dataset.certeza){ b.dataset.certeza='1'; rotular(b,'APAGAR MESMO?'); return; }
+  $('sRank').textContent = 'Apagando...';
+  try{
+    const r = await servidor({ acao:'apagar' });
+    if(!r.ok && r.erro==='chave'){ $('sRank').textContent = 'Esse @ foi cadastrado em outro aparelho. Apague por lá.'; return; }
+    if(!r.ok) throw 0;
+    arroba=''; ultimo=null; posicao=0; envio=''; pendente=null; perguntouFim=true; guardar('morcegagem-arroba',null); guardar('morcegagem-pendente',null); abrirRanking();
+  }catch{ $('sRank').textContent = 'Não consegui apagar agora. Tente de novo.'; }
+});
+if(URL_RANKING) (arroba && pendente ? enviarResultado() : servidor().then(r=>{ if(r.ok && !ultimo) ultimo = r; })).catch(()=>{});
 addEventListener('contextmenu',ev=>ev.preventDefault());
 // Pausa sozinho quando a janela perde o foco
 const aoSair = ()=>{ soltarTudo(); if(estado==='jogo') estado='pausa'; };
