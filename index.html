@@ -67,19 +67,36 @@ button canvas{image-rendering:pixelated;display:block;pointer-events:none}
 .caixa .ok{background:#f2c230;box-shadow:inset 0 3px #ffe27a,inset 0 -4px #c08d12}
 .caixa .fila{display:flex;flex-wrap:wrap;gap:8px}
 .caixa .fila button{flex:1}
-#anuncio{flex:1;min-height:150px;max-height:54vh;display:grid;place-items:center;overflow:hidden;background:#4c8a34;border-radius:4px;text-align:center}
-#anuncio img,#anuncio video{display:block;width:100%;height:100%;max-height:54vh;object-fit:contain;background:#000}
+#anuncio{position:relative;flex:1 1 60vh;min-height:150px;display:grid;place-items:center;overflow:hidden;background:#4c8a34;border-radius:4px;text-align:center}
+#anuncio img,#anuncio video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#12081c}
 #anuncio .casa{padding:18px;display:grid;gap:12px;justify-items:center}
 #anuncio canvas{image-rendering:pixelated}
-#barraAnu{height:10px;background:#5a3018;border-radius:3px;overflow:hidden}
+#anuncio a{display:block;width:100%;height:100%}
+#cAnu small{float:right;font-size:13px;color:#e2cc96}
+#lAnu{flex:1;display:flex}
+#lAnu[hidden]{display:none}
+#barraAnu{flex:none;height:10px;background:#5a3018;border-radius:3px;overflow:hidden}
 #barraAnu i{display:block;height:100%;width:0;background:#8ee85a}
 .caixa button:disabled{opacity:.45;cursor:default}
+.rolar{flex:1 1 70vh;min-height:80px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;padding-right:6px}
+.rolar:focus-visible{outline:2px solid #8ee85a;outline-offset:3px}
+.rolar h3{margin:14px 0 2px;font-size:17px;color:#ffd23c}
+.rolar h3:first-child{margin-top:0}
+.rolar p{font-size:15px}
+.ficha{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #5a3018}
+.ficha>div:first-child{display:grid;place-items:center;height:84px;background:#4c8a34;border-radius:4px;overflow:hidden}
+.ficha.praga>div:first-child{background:#33204a}
+.ficha canvas{image-rendering:pixelated;max-width:70px;max-height:78px}
+.ficha h3{margin:0 0 2px}
+.ficha .dica{color:#8ee85a;margin-top:4px}
+.linha button{padding:0 10px}
 #lista{flex:1;min-height:80px;overflow-y:auto;touch-action:pan-y;margin:0;padding:0;list-style:none;overscroll-behavior:contain}
 #lista li{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 8px;border-bottom:1px solid #5a3018}
 #lista li.eu{background:#f2c230;color:#2a160e}
 #lista b{overflow-wrap:anywhere}
 #lista small{display:block;font-size:13px;color:#e2cc96}
 #lista li.eu small{color:#5a3018}
+[hidden]{display:none!important}
 .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 </head>
@@ -88,6 +105,7 @@ button canvas{image-rendering:pixelated;display:block;pointer-events:none}
 <div class="linha">
   <button id="bPausa" data-txt="PAUSA (P)" aria-label="Pausar ou continuar"></button>
   <button id="bSom" data-txt="SOM: SIM (M)" aria-label="Ligar ou desligar o som"></button>
+  <button id="bParar" data-txt="PARAR" aria-label="Parar a partida e voltar ao menu" hidden></button>
 </div>
 <div class="linha" id="toque">
   <button id="bEsq" data-txt="<" data-esc="4" aria-label="Mover para a esquerda"></button>
@@ -112,12 +130,40 @@ button canvas{image-rendering:pixelated;display:block;pointer-events:none}
 </div></div>
 <div class="painel" id="pAnuncio" hidden><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="tAnu">
   <h2 id="tAnu" data-titulo="SOBREVIDA" aria-label="Sobrevida"></h2>
-  <p class="pequeno">Publicidade</p>
+  <p id="cAnu"></p>
   <div id="anuncio"></div>
   <p id="sAnu"></p>
   <div id="barraAnu"><i></i></div>
   <button class="ok" id="bContinuar" data-txt="PULAR E CONTINUAR" data-cor="#2a160e" aria-label="Pular e continuar o jogo" disabled></button>
-  <button id="bDesistir" data-txt="DESISTIR" aria-label="Desistir da sobrevida"></button>
+  <div class="fila"><a id="lAnu" target="_blank" rel="noopener sponsored" hidden><button type="button" tabindex="-1" data-txt="CONHECER" aria-hidden="true"></button></a><button id="bDesistir" data-txt="DESISTIR" aria-label="Desistir da sobrevida"></button></div>
+</div></div>
+<div class="painel" id="pComo" hidden><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="tComo">
+  <h2 id="tComo" data-titulo="COMO JOGAR" aria-label="Como jogar"></h2>
+  <div class="rolar" tabindex="0">
+    <h3>O objetivo</h3>
+    <p>Acerte os rivais, desvie do que eles jogam e vá o mais longe que conseguir. Você começa com 3 vidas.</p>
+    <h3>No celular</h3>
+    <p>Arraste o dedo na tela para andar: o personagem atira sozinho. Se preferir, use as setas e o botão ATIRAR.</p>
+    <h3>No computador</h3>
+    <p>Setas ou A e D para andar. Espaço para atirar (pode segurar). P pausa e M liga ou desliga o som.</p>
+    <h3>Pontos</h3>
+    <p>A cada 8 acertos o multiplicador sobe, até X8. Se perder uma vida, ele volta para X1. Acertar quem está mergulhando vale o dobro.</p>
+    <h3>Moedas</h3>
+    <p>Quando o Gerente do Banco passar, pegue as moedas de contorno verde. Elas valem pontos.</p>
+    <h3>Pragas e chuva</h3>
+    <p>A cada 5 ondas aparece uma praga gigante. Vencer devolve uma vida. Depois da onda 15 vem a chuva, e dá para respirar um pouco.</p>
+    <h3>Sobrevida</h3>
+    <p>Perdeu? Uma vez por partida você pode ver um anúncio de 15 segundos e continuar de onde parou.</p>
+    <h3>Ranking</h3>
+    <p>Entre com o seu @ do Instagram para aparecer no ranking geral. Vale a sua melhor pontuação.</p>
+  </div>
+  <button class="ok voltar" data-txt="VOLTAR" data-cor="#2a160e" aria-label="Voltar"></button>
+</div></div>
+<div class="painel" id="pGuia" hidden><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="tGuia">
+  <h2 id="tGuia" data-titulo="QUEM É QUEM" aria-label="Quem é quem"></h2>
+  <div class="fila"><button id="bPers" data-txt="PERSONAGENS" aria-label="Ver personagens"></button><button id="bPrag" data-txt="PRAGAS" aria-label="Ver pragas"></button></div>
+  <div class="rolar" id="guia" tabindex="0"></div>
+  <button class="ok voltar" data-txt="VOLTAR" data-cor="#2a160e" aria-label="Voltar"></button>
 </div></div>
 <div id="aviso" class="oculto" aria-live="polite"></div>
 
@@ -239,10 +285,11 @@ const ANUNCIO = {
   porPartida: 1,            // quantas sobrevidas por partida
   vidas: 1,                 // vidas que a pessoa ganha ao voltar
   invencivel: 3,            // segundos protegida ao voltar
-  marca: '',                // nome do patrocinador
-  imagem: '',               // ex.: 'anuncio.jpg' (de preferência em pé, 1080 x 1350)
-  video: '',                // ex.: 'anuncio.mp4' (se tiver vídeo, ele vale no lugar da imagem)
-  link: '',                 // ex.: 'https://...' (abre ao tocar no anúncio)
+  marca: 'Safra de Mestres',                          // nome do anunciante
+  chamada: 'Jogue também, SAFRA DE MESTRES!',         // frase acima do anúncio
+  video: 'anuncio-safra-de-mestres.mp4',              // se tiver vídeo, ele vale no lugar da imagem
+  imagem: 'anuncio-safra-de-mestres.jpg',             // aparece sozinha ou enquanto o vídeo carrega
+  link: 'https://agrobusinessbr.github.io/safra-de-mestres/',   // abre ao tocar no anúncio ou no botão
 };
 
 /* Gerente do Banco: passa de vez em quando jogando moedas para o jogador pegar. */
@@ -677,6 +724,7 @@ function tocarMusica(){                  // chamada a cada quadro; agenda as not
    ===================================================================== */
 const tela = document.getElementById('tela'), ctx = tela.getContext('2d');
 const aviso = document.getElementById('aviso');
+const noToque = matchMedia('(pointer:coarse)').matches;             // no celular os botões não mostram a tecla
 const semMovimento = matchMedia('(prefers-reduced-motion:reduce)').matches;
 let relogio = 0, estado = 'menu';        // menu | jogo | pausa | fim
 let escolhido = 0, opcaoFim = 0, tempoFim = 0, recorde = 0, bateuRecorde = false;
@@ -1160,12 +1208,68 @@ function atualizar(dt){
   if(estado==='jogo' && !inimigos.length && !chefe) grupo?.resta ? chamarReforco() : proximaOnda();
 }
 
+/* ---------- Como jogar e guia de personagens e pragas ---------- */
+const GUIA = {
+  produtor: ['Alterna uma espiga de milho forte e um leque de grãos de soja.','Aguenta dois acertos antes de cair.'],
+  rtv:      ['Joga dois talões de pedidos lado a lado.','Mira direto em você.'],
+  rc:       ['Joga um talão por vez, em ritmo acelerado.','Atira mais rápido e é quem mais mergulha para cima de você.'],
+  atv:      ['Joga bandeirinhas em zigue-zague, que atravessam um rival.','As bandeirinhas caem balançando.'],
+  credito:  ['Joga um pedido negado bem grande, que barra até dois de uma vez.','Manda pedidos negados na diagonal.'],
+  gerente:  ['Joga moedas em sequência, e os rivais às vezes soltam moedas ao cair.',''],
+};
+const GUIA_PRAGAS = {
+  lagarta:    ['cabeca','Serpenteia pela lavoura, cospe gosma e solta lagartinhas.','Atire sem parar, em qualquer parte do corpo.'],
+  percevejo:  ['percevejo','Dispara ferrões, solta nuvens de fedor e dá botes.','Saia de cima da marca vermelha no chão.'],
+  vaquinha:   ['vaquinha','Rebate nas bordas como bola de sinuca e cospe em leque.','Acompanhe o vaivém e atire um pouco à frente dela.'],
+  cigarrinha: ['cigarrinha','Salta pela tela. A seiva de contorno roxo não tira vida, mas deixa você lento.','No ar ninguém acerta. Atire quando ela pousar.'],
+  mosca:      ['mosca','É um enxame: cada uma que cai vira duas menores. Também escurece parte da tela.','Limpe as pequenas antes de atacar outra grande.'],
+  cartucho:   ['cartucho','Fica escondida em três pés de milho e sai de um de cada vez.','Olhe qual planta está tremendo e corra para lá.'],
+  bicudo:     ['bicudo','É blindado e avança com o bico para cima de você.','Desvie da investida. Só leva dano quando fica tonto.'],
+  nematoide:  ['vermeCabeca','Anda por baixo da terra e fura o chão onde você está.','Saia de cima da rachadura e atire quando ele aparecer.'],
+  acaro:      ['acaro','Sobe e desce pelo fio e espalha teias no chão, que prendem você.','Saia logo da teia e atire quando ele descer.'],
+};
+function ficha(img,nome,linhas,dica,praga){
+  const f = document.createElement('div'), q = document.createElement('div'), t = document.createElement('div'), v = novoCanvas(img.width,img.height), h = document.createElement('h3');
+  v.getContext('2d').drawImage(img,0,0); v.style.width = img.width*(praga?1.3:3.4)+'px'; q.append(v); h.textContent = nome; t.append(h);
+  for(const [txt,classe] of [...linhas.map(l=>[l,'']),[dica,'dica']]) if(txt){ const p = document.createElement('p'); p.textContent = txt; p.className = classe; t.append(p); }
+  f.className = 'ficha'+(praga?' praga':''); f.append(q,t); return f;
+}
+const capital = s => s.toLowerCase().replace(/(^|\s)(?!d[oa]s?\s|de\s)\S/g,c=>c.toUpperCase());
+function mostrarGuia(pragas){
+  $('bPers').classList.toggle('ok',!pragas); $('bPrag').classList.toggle('ok',pragas);
+  for(const [id,ativo] of [['bPers',!pragas],['bPrag',pragas]]){ $(id).dataset.cor = ativo?'#2a160e':''; $(id).setAttribute('aria-pressed',ativo); rotular($(id),$(id).dataset.txt); }
+  $('guia').replaceChildren(...(pragas
+    ? CHEFES.grupos.flatMap((g,n)=>g.map(id=>{ const [arte,faz,dica] = GUIA_PRAGAS[id], a = CHEFE_SPR[arte]; return ficha((a[0]||a).normal, capital(NOMES_CHEFES[id]), [`${['Fácil','Média','Difícil'][n]}. Vale ${PONTOS[id].toLocaleString('pt-BR')} pontos.`,faz], 'Dica: '+dica, true); }))
+    : ORDEM.map(id=>{ const p = PERSONAGENS[id], [joga,rival] = GUIA[id]; return ficha(SPR[id].parado, id==='rtv'||id==='rc'||id==='atv' ? `${p.curto} (${capital(p.nome)})` : capital(p.nome), ['Com você: '+joga, rival?'Como rival: '+rival:''], id==='gerente'?'É do bem: nunca ataca e passa jogando moedas para você.':'', false); })));
+  $('guia').scrollTop = 0;
+}
+function abrirPainel(id){ fecharPaineis(); $(id).hidden = false; $(id).querySelector('.rolar').scrollTop = 0; $(id).querySelector('.voltar').focus({preventScroll:true}); }
+const abrirComo = () => abrirPainel('pComo'), abrirGuia = () => { mostrarGuia(false); abrirPainel('pGuia'); };
+
+/* ---------- Parar a partida: pausa, pede confirmação e volta ao menu ---------- */
+let querParar = false;
+function pedirParar(){
+  if(estado!=='jogo' && estado!=='pausa') return;
+  if(!querParar){ if(estado==='jogo') alternarPausa(); querParar = true; rotular($('bParar'),'PARAR MESMO?'); return; }
+  if(pontos>recorde){ recorde = pontos; guardar('talao-recorde',recorde); }
+  enviarResultado({ pontos, onda, acertos, personagem:j.id });     // os pontos feitos até aqui valem para o ranking
+  estado = 'menu'; chefe = null; soltarTudo(); tela.focus({preventScroll:true}); aviso.textContent = 'Partida encerrada. Menu principal.';
+}
+function atualizarParar(){
+  const b = $('bParar'), mostra = estado==='jogo'||estado==='pausa';
+  if(b.hidden===mostra) b.hidden = !mostra;
+  if(querParar && estado!=='pausa'){ querParar = false; rotular(b,'PARAR'); }
+}
+
 /* ---------- Sobrevida com anúncio ---------- */
 let relogioAnuncio = 0;
 function abrirAnuncio(){
   fecharPaineis(); $('pAnuncio').hidden = false; faixa = null;
+  const temAnuncio = !!(ANUNCIO.video||ANUNCIO.imagem), selo = document.createElement('small');
+  selo.textContent = 'Publicidade'; $('cAnu').replaceChildren(selo, temAnuncio?ANUNCIO.chamada:'');
+  $('lAnu').hidden = !(temAnuncio && ANUNCIO.link); $('lAnu').href = ANUNCIO.link||'#'; $('lAnu').setAttribute('aria-label','Conhecer '+ANUNCIO.marca);
   let peca;
-  if(ANUNCIO.video){ peca = document.createElement('video'); Object.assign(peca,{ src:ANUNCIO.video, autoplay:true, loop:true, playsInline:true, muted:!som }); }
+  if(ANUNCIO.video){ peca = document.createElement('video'); Object.assign(peca,{ src:ANUNCIO.video, poster:ANUNCIO.imagem, loop:true, playsInline:true, muted:!som }); peca.play().catch(()=>{ if(peca.paused){ peca.muted = true; peca.play().catch(()=>{}); } }); }
   else if(ANUNCIO.imagem){ peca = new Image(); peca.src = ANUNCIO.imagem; peca.alt = 'Anúncio'+(ANUNCIO.marca?' de '+ANUNCIO.marca:''); }
   else{                                                      // enquanto não há anúncio: espaço reservado
     peca = document.createElement('div'); peca.className = 'casa';
@@ -1178,9 +1282,9 @@ function abrirAnuncio(){
   let passou = 0, antes = performance.now();
   const mostrar = ()=>{
     const falta = Math.ceil(ANUNCIO.segundos-passou), pronto = falta<=0;
-    $('sAnu').textContent = pronto ? 'Pronto! Pode voltar para o talhão.' : `Você continua de onde parou em ${falta} s.`;
+    $('sAnu').textContent = pronto ? 'Pronto! Bora voltar?' : `Você volta ao jogo em ${falta} s.`;
     $('barraAnu').firstElementChild.style.width = Math.min(100,passou/ANUNCIO.segundos*100)+'%';
-    if(pronto && $('bContinuar').disabled){ $('bContinuar').disabled = false; $('bContinuar').focus(); clearInterval(relogioAnuncio); SOM.vitoria(); }
+    if(pronto && $('bContinuar').disabled){ $('bContinuar').disabled = false; $('bContinuar').focus(); clearInterval(relogioAnuncio); SOM.escolha(); }
   };
   $('bContinuar').disabled = true; mostrar(); $('bDesistir').focus();
   relogioAnuncio = setInterval(()=>{ const agora = performance.now(); if(!document.hidden) passou += Math.min(1,(agora-antes)/1000); antes = agora; mostrar(); },200);
@@ -1232,8 +1336,8 @@ async function enviarResultado(res){
   }catch{ envio = 'falhou'; }
 }
 const textoRanking = () => !arroba ? 'ENTRAR NO RANKING' : envio==='indo' ? 'ENVIANDO...' : envio==='falhou' ? 'RANKING (NÃO ENVIOU)' : posicao ? 'RANKING - POSIÇÃO '+posicao : 'VER RANKING';
-const painelAberto = () => !$('pCadastro').hidden || !$('pRanking').hidden || !$('pAnuncio').hidden;
-function fecharPaineis(){ $('pCadastro').hidden = $('pRanking').hidden = $('pAnuncio').hidden = true; clearInterval(relogioAnuncio); $('anuncio').replaceChildren(); soltarTudo(); tela.focus({preventScroll:true}); }
+const PAINEIS = [...document.querySelectorAll('.painel')], painelAberto = () => PAINEIS.some(p=>!p.hidden);
+function fecharPaineis(){ for(const p of PAINEIS) p.hidden = true; clearInterval(relogioAnuncio); $('anuncio').querySelector('video')?.pause(); $('anuncio').replaceChildren(); soltarTudo(); tela.focus({preventScroll:true}); }
 
 function abrirCadastro(depois, semRank='JOGAR SEM RANKING'){
   fecharPaineis(); aoEntrar = depois; $('arroba').value = arroba; $('eCad').textContent = ''; rotular($('bSemRank'),semRank);
@@ -1452,31 +1556,31 @@ function botao(r,txt,ativo){
 }
 
 // Áreas tocáveis
-const CARTAS = ORDEM.map((_,i)=>({x:7+(i%3)*76,y:56+Math.floor(i/3)*92,w:74,h:86}));
-const B_JOGAR = {x:10,y:306,w:134,h:26}, B_RANK = {x:152,y:306,w:78,h:26};
+const CARTAS = ORDEM.map((_,i)=>({x:7+(i%3)*76,y:50+Math.floor(i/3)*84,w:74,h:80}));
+const B_JOGAR = {x:10,y:274,w:134,h:27}, B_RANK = {x:150,y:274,w:80,h:27}, B_COMO = {x:10,y:306,w:107,h:27}, B_GUIA = {x:123,y:306,w:107,h:27};
 const B_FIM = [0,1,2,3].map(i=>({x:30,y:211+i*28,w:180,h:25}));
 
 function desenharMenu(){
   ctx.fillStyle='rgba(14,24,10,.35)'; ctx.fillRect(0,0,L,A);
-  texto('MORCEGAGEM GAME',L/2,15,{esc:2,alinha:.5,cor:'#ffd23c',sombra:'#8f1d16'});
-  texto('ESCOLHA SEU PERSONAGEM',L/2,40,{alinha:.5});
+  texto('MORCEGAGEM GAME',L/2,12,{esc:2,alinha:.5,cor:'#ffd23c',sombra:'#8f1d16'});
+  texto('ESCOLHA SEU PERSONAGEM',L/2,36,{alinha:.5});
   ORDEM.forEach((id,i)=>{
     const c=CARTAS[i], sel=i===escolhido, p=PERSONAGENS[id];
     painel(c.x,c.y,c.w,c.h,sel?'#a8512f':'#33502a',sel?'#ffd23c':'#1b2c16');
-    centro(sel?SPR[id].quadros[Math.floor(relogio*5)&1]:SPR[id].parado,c.x+29,c.y+37,3);
+    centro(sel?SPR[id].quadros[Math.floor(relogio*5)&1]:SPR[id].parado,c.x+29,c.y+35,3);
     // a arma sobe ao lado do personagem escolhido
     p.icones.forEach((t,k)=>{
       const x=c.x+63, meio = 22/p.icones.length*(k+.5)*2, sobe = sel&&!semMovimento ? (relogio*40+k*22)%44 : meio;
-      centro(TIRO[t],x,c.y+58-sobe,1.2);
+      centro(TIRO[t],x,c.y+54-sobe,1.2);
     });
-    texto(p.curto,c.x+c.w/2,c.y+c.h-12,{alinha:.5,cor:sel?'#ffd23c':'#fff'});
+    texto(p.curto,c.x+c.w/2,c.y+c.h-11,{alinha:.5,cor:sel?'#ffd23c':'#fff'});
   });
   const p = PERSONAGENS[ORDEM[escolhido]];
-  painel(10,242,220,56);
-  texto(p.nome,L/2,250,{alinha:.5,cor:'#ffd23c'});
-  texto(p.arma[0],L/2,267,{alinha:.5}); texto(p.arma[1],L/2,281,{alinha:.5});
-  botao(B_JOGAR,'JOGAR',true); botao(B_RANK,'RANKING',false);
-  texto(arroba?'@'+arroba.toUpperCase():recorde?'RECORDE: '+recorde:'SETAS OU A/D MOVEM, ESPAÇO ATIRA',L/2,343,{alinha:.5});
+  painel(10,218,220,51);
+  texto(p.nome,L/2,225,{alinha:.5,cor:'#ffd23c'});
+  texto(p.arma[0],L/2,240,{alinha:.5}); texto(p.arma[1],L/2,253,{alinha:.5});
+  botao(B_JOGAR,'JOGAR',true); botao(B_RANK,'RANKING',false); botao(B_COMO,'COMO JOGAR',false); botao(B_GUIA,'QUEM É QUEM',false);
+  texto(arroba?'@'+arroba.toUpperCase():recorde?'RECORDE: '+recorde:noToque?'ARRASTE O DEDO PARA JOGAR':'SETAS OU A/D MOVEM, ESPAÇO ATIRA',L/2,343,{alinha:.5});
 }
 
 function desenharPlacar(){
@@ -1560,7 +1664,7 @@ function rotular(b,txt){
   b.dataset.txt=txt; const c=letreiro(txt,b.dataset.cor||'#fff',b.dataset.cor?'#ffe27a':'#23140e'), v=novoCanvas(c.width,c.height), e=+b.dataset.esc||2;
   v.getContext('2d').drawImage(c,0,0); v.style.width=c.width*e*.75+'px'; b.replaceChildren(v);
 }
-function alternarSom(){ som=!som; rotular(document.getElementById('bSom'),som?'SOM: SIM (M)':'SOM: NÃO (M)'); }
+function alternarSom(){ som=!som; rotular(document.getElementById('bSom'),(som?'SOM: SIM':'SOM: NÃO')+(noToque?'':' (M)')); }
 function escolher(i){ escolhido=(i+ORDEM.length)%ORDEM.length; SOM.escolha(); aviso.textContent=PERSONAGENS[ORDEM[escolhido]].nome; }
 const opcoesFim = () => [...(sobrevidas>0?['sobrevida']:[]),'denovo','ranking','trocar'];
 function confirmarFim(){
@@ -1588,6 +1692,8 @@ addEventListener('keydown',ev=>{
     if(c==='ArrowUp'||c==='ArrowDown'||c==='KeyW'||c==='KeyS') escolher(escolhido+3);
     if(/^(Digit|Numpad)[1-6]$/.test(c)) escolher(+c.at(-1)-1);
     if(c==='KeyR') abrirRanking();
+    if(c==='KeyC') abrirComo();
+    if(c==='KeyQ') abrirGuia();
     if(ok){ ev.preventDefault(); querJogar(); }
   }else if(estado==='fim'){
     if(c.startsWith('Arrow')||/^Key[WASD]$/.test(c)){ opcaoFim=(opcaoFim+(/Up|Left|KeyW|KeyA/.test(c)?opcoesFim().length-1:1))%opcoesFim().length; SOM.escolha(); }
@@ -1605,7 +1711,7 @@ tela.addEventListener('pointerdown',ev=>{
   const p = ponto(ev);
   if(estado==='menu'){
     const i = CARTAS.findIndex(c=>dentro(p,c));
-    if(i>=0) escolher(i); else if(dentro(p,B_JOGAR)) depoisDoToque(querJogar); else if(dentro(p,B_RANK)) depoisDoToque(abrirRanking);
+    if(i>=0) escolher(i); else if(dentro(p,B_JOGAR)) depoisDoToque(querJogar); else if(dentro(p,B_RANK)) depoisDoToque(abrirRanking); else if(dentro(p,B_COMO)) depoisDoToque(abrirComo); else if(dentro(p,B_GUIA)) depoisDoToque(abrirGuia);
   }else if(estado==='fim'){
     const i = B_FIM.findIndex(b=>dentro(p,b)), o = opcoesFim()[i];
     if(o){ opcaoFim=i; o==='ranking'||o==='sobrevida' ? depoisDoToque(confirmarFim) : confirmarFim(); }
@@ -1629,7 +1735,7 @@ for(const [id,acao] of [['bEsq','esq'],['bDir','dir'],['bAtirar','tiro']]){
 }
 document.getElementById('bPausa').addEventListener('click',()=>{ alternarPausa(); tela.focus({preventScroll:true}); });
 document.getElementById('bSom').addEventListener('click',()=>{ alternarSom(); tela.focus({preventScroll:true}); });
-document.querySelectorAll('button').forEach(b=>rotular(b,b.dataset.txt));
+document.querySelectorAll('button').forEach(b=>rotular(b,noToque?b.dataset.txt.replace(/ \([PM]\)$/,''):b.dataset.txt));
 document.querySelectorAll('[data-titulo]').forEach(h=>{ const c=letreiro(h.dataset.titulo,'#ffd23c','#8f1d16'), v=novoCanvas(c.width,c.height); v.getContext('2d').drawImage(c,0,0); v.style.width=c.width*2.4+'px'; h.append(v); });
 $('pCadastro').addEventListener('submit',ev=>{
   ev.preventDefault(); const novo = limparArroba($('arroba').value);
@@ -1641,6 +1747,8 @@ $('bSemRank').addEventListener('click',()=>{ fecharPaineis(); aoEntrar?.(); });
 $('bFechar').addEventListener('click',fecharPaineis);
 $('bContinuar').addEventListener('click',continuarPartida);
 $('bDesistir').addEventListener('click',fecharPaineis);
+document.querySelectorAll('.voltar').forEach(b=>b.addEventListener('click',fecharPaineis));
+$('bPers').addEventListener('click',()=>mostrarGuia(false)); $('bPrag').addEventListener('click',()=>mostrarGuia(true)); $('bParar').addEventListener('click',pedirParar);
 $('bMeu').addEventListener('click',()=>abrirCadastro(abrirRanking,'CANCELAR'));
 $('bApagar').addEventListener('click',async()=>{
   const b = $('bApagar');
@@ -1680,7 +1788,7 @@ function quadro(agora){
   const dt = Math.min(.04,Math.max(0,(agora-anterior)/1000)); anterior=agora;
   if(estado!=='pausa') atualizar(dt);
   desenhar();
-  tocarMusica(); somDaChuva();
+  tocarMusica(); somDaChuva(); atualizarParar();
   requestAnimationFrame(quadro);
 }
 requestAnimationFrame(quadro);
