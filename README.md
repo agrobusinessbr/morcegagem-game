@@ -4,7 +4,7 @@
 
 **Dá uma pausa e vem pro campo.**
 
-Morcegagem Game é um joguinho retrô e bem-humorado sobre a vida no campo. Escolha entre Produtor Rural, RTV, RC, ATV, Moça do Crédito e Gerente do Banco, cuide da lavoura, encare as pragas e, quando a chuva chegar, aproveite para respirar. Tem celeiro, ipê florido, gado Nelore e ranking para disputar com os amigos.
+Morcegagem Game é um joguinho retrô e bem-humorado sobre a vida no campo. Escolha seu personagem, cuide da lavoura, encare as pragas e, quando a chuva chegar, aproveite para respirar. Tem celeiro, ipê florido, gado Nelore e ranking para disputar com os amigos.
 
 **Jogue grátis:** https://agrobusinessbr.github.io/morcegagem-game/
 
@@ -19,14 +19,36 @@ Morcegagem Game é um joguinho retrô e bem-humorado sobre a vida no campo. Esco
 
 A cada 8 acertos o multiplicador de pontos sobe, até x8. Perdeu uma vida, volta para x1.
 
+## Fases
+
+Cada fase tem 10 ondas: uma praga no meio e o chefão da fase no final. Vencer libera um personagem novo, que fica guardado no aparelho. Depois da fase 6, o jogo continua sem fim.
+
+Plantio, Lavoura verde, Florada, Tempo fechado, Colheita e Safra recorde.
+
 ## Personagens
 
-- **Produtor Rural:** alterna milho forte e um leque de soja.
-- **RTV (Representante Técnico de Vendas):** dois talões de pedidos lado a lado.
-- **RC (Representante Comercial de Vendas):** um talão por vez, em ritmo acelerado.
-- **ATV (Assistente Técnico de Vendas):** bandeirinhas em zigue-zague que atravessam um inimigo.
-- **Moça do Crédito:** um pedido negado bem grande, que barra até dois de uma vez.
-- **Gerente do Banco:** moedas em sequência. Ele é do bem: quando você joga com outro personagem, passa pela lavoura jogando moedas que valem pontos.
+| Nível | Personagem | Libera | Poder |
+|---|---|---|---|
+| Comum | Estagiário | Livre | Joga o que tiver na mão, e às vezes capricha |
+| Comum | ATV (Assistente Técnico de Vendas) | Livre | Bandeirinhas em zigue-zague |
+| Comum | RTV (Representante Técnico de Vendas) | Livre | Dois talões lado a lado |
+| Comum | RC (Representante Comercial de Vendas) | Livre | Um talão por vez, bem rápido |
+| Comum | Produtor Rural | Livre | Milho forte e leque de soja |
+| Raro | Moça do Crédito | Fase 1 | O pedido negado também barra tiros |
+| Raro | Agrônoma | Fase 2 | Dano dobrado nas pragas |
+| Raro | Vira-lata Caramelo | Fase 3 | Veloz, com latido que apaga tiros |
+| Épico | Gerente do Banco | Fase 4 | Moedas em dobro |
+| Épico | Piloto de Drone | Fase 5 | O drone atira junto |
+| Lendária | Esposa do Produtor | Fase 6 | Três espigas de ouro e uma vida a mais |
+
+Quando você joga com outro personagem, o Gerente passa pela lavoura jogando moedas que valem pontos.
+
+## Itens, missão e treino
+
+- **Itens:** café (tiro rápido), chapéu (protege de um tiro) e trator (limpa a tela).
+- **Missão do dia:** uma por dia. Quem cumpre começa as partidas do dia com um chapéu.
+- **Treinar fase:** comece de uma fase já alcançada. Libera personagens, mas não vale para o ranking.
+- **Compartilhar e desafiar:** no fim da partida, uma imagem para Stories e um link com a sua pontuação como meta.
 
 ## Sobrevida
 
@@ -50,9 +72,9 @@ O jogo anda em ciclos de 15 ondas. Uma praga aparece a cada 5 ondas, com cenári
 
 Depois da onda 15 cai uma chuva com trovões, a dificuldade volta para o médio e tudo recomeça, com as pragas em ordem sorteada e mais resistentes.
 
-## Ranking geral
+## Ranking
 
-Quem quiser entra com o @ do Instagram e aparece no ranking com a sua melhor pontuação. O @ fica público no ranking, não pedimos senha, e dá para apagar no próprio jogo, em RANKING > APAGAR MEU @.
+Quem quiser entra com o @ do Instagram. O ranking geral guarda a melhor pontuação, e o ranking de hoje recomeça à meia-noite. O jogo também conta acessos, partidas e tempo de jogo. O @ fica público no ranking, não pedimos senha, e dá para apagar no próprio jogo, em RANKING > APAGAR MEU @.
 
 ## Categorias
 

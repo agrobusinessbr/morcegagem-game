@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Morcegagem Game</title>
-<meta name="claude:search" content="Joguinho retrô e bem-humorado sobre a vida no campo. Escolha Produtor Rural, RTV, RC, ATV, Moça do Crédito ou Gerente do Banco, proteja a lavoura de nove pragas gigantes e respire na chuva a cada 15 ondas. Quem entra com o @ do Instagram aparece no ranking geral. Pixel art com fazenda, celeiro e gado Nelore. Arcade de ondas, lembra Space Invaders e River Raid.">
+<meta name="claude:search" content="Joguinho retrô e bem-humorado sobre a vida no campo. Escolha entre 11 personagens, do Estagiário à Esposa do Produtor, proteja a lavoura de nove pragas gigantes e respire na chuva a cada 15 ondas. Quem entra com o @ do Instagram aparece no ranking geral. Pixel art com fazenda, celeiro e gado Nelore. Arcade de ondas, lembra Space Invaders e River Raid.">
 <link rel="artifact-thumbnail" href="thumb.png">
 <meta name="description" content="Um joguinho retrô e bem-humorado sobre a vida no campo. Escolha seu personagem, cuide da lavoura e dispute o ranking com os amigos.">
 <meta property="og:type" content="website">
@@ -75,6 +75,12 @@ button canvas{image-rendering:pixelated;display:block;pointer-events:none}
 #cAnu small{float:right;font-size:13px;color:#e2cc96}
 #lAnu{flex:1;display:flex}
 #lAnu[hidden]{display:none}
+#cartao{text-align:center}
+#cartao img{max-width:100%;height:min(52vh,520px);border-radius:4px;-webkit-touch-callout:default}
+#fasesTreino{display:grid;gap:8px;align-content:start}
+#fasesTreino button,#cartao{touch-action:pan-y}
+.barra{height:14px;margin:8px 0;background:#5a3018;border-radius:3px;overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:#8ee85a}
 #barraAnu{flex:none;height:10px;background:#5a3018;border-radius:3px;overflow:hidden}
 #barraAnu i{display:block;height:100%;width:0;background:#8ee85a}
 .caixa button:disabled{opacity:.45;cursor:default}
@@ -119,14 +125,43 @@ button canvas{image-rendering:pixelated;display:block;pointer-events:none}
   <p class="erro" id="eCad" role="alert"></p>
   <button class="ok" id="bEntrar" data-txt="ENTRAR" data-cor="#2a160e" aria-label="Entrar"></button>
   <button type="button" id="bSemRank" data-txt="JOGAR SEM RANKING" aria-label="Continuar sem ranking"></button>
-  <p class="pequeno" id="nCad">Use o seu próprio @. Ele e a sua melhor pontuação ficam visíveis para todo mundo no ranking. Não pedimos senha, e você pode apagar quando quiser.</p>
+  <p class="pequeno" id="nCad">Use o seu próprio @. Ele e a sua melhor pontuação ficam visíveis para todo mundo no ranking. O jogo também guarda quantas partidas você jogou e por quanto tempo. Não pedimos senha, e você pode apagar quando quiser.</p>
 </form></div>
 <div class="painel" id="pRanking" hidden><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="tRank">
-  <h2 id="tRank" data-titulo="RANKING GERAL" aria-label="Ranking geral"></h2>
+  <h2 id="tRank" data-titulo="RANKING" aria-label="Ranking"></h2>
+  <div class="fila"><button id="bHoje" data-txt="HOJE" aria-label="Ver o ranking de hoje"></button><button id="bGeral" data-txt="GERAL" aria-label="Ver o ranking geral"></button></div>
   <p id="sRank" role="status"></p>
   <ol id="lista" tabindex="0" aria-label="Posições"></ol>
   <div class="fila"><button id="bMeu" data-txt="ENTRAR COM MEU @" aria-label="Entrar com meu arroba ou trocar"></button><button id="bApagar" data-txt="APAGAR MEU @" aria-label="Apagar meu arroba do ranking"></button></div>
   <button class="ok" id="bFechar" data-txt="VOLTAR" data-cor="#2a160e" aria-label="Voltar"></button>
+</div></div>
+<div class="painel" id="pCartao" hidden><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="tCar">
+  <h2 id="tCar" data-titulo="COMPARTILHAR" aria-label="Compartilhar"></h2>
+  <div class="rolar" id="cartao"></div>
+  <p class="pequeno" id="sCar" role="status"></p>
+  <button class="ok" id="bImagem" data-txt="COMPARTILHAR IMAGEM" data-cor="#2a160e" aria-label="Compartilhar ou baixar a imagem"></button>
+  <button id="bDesafio" data-txt="DESAFIAR UM AMIGO" aria-label="Desafiar um amigo com um link"></button>
+  <button class="voltar" data-txt="VOLTAR" aria-label="Voltar"></button>
+</div></div>
+<div class="painel" id="pMissao" hidden><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="tMis">
+  <h2 id="tMis" data-titulo="MISSÃO DO DIA" aria-label="Missão do dia"></h2>
+  <div class="rolar" tabindex="0">
+    <h3 id="mTxt"></h3>
+    <div class="barra"><i></i></div>
+    <p id="mProg"></p>
+    <h3>Prêmio</h3>
+    <p>Um chapéu na hora e em toda partida que você começar hoje. Ele protege de um tiro.</p>
+    <h3>Dias seguidos</h3>
+    <p id="mSeq"></p>
+    <p class="pequeno">À meia-noite chega uma missão nova.</p>
+  </div>
+  <button class="ok voltar" data-txt="VOLTAR" data-cor="#2a160e" aria-label="Voltar"></button>
+</div></div>
+<div class="painel" id="pTreino" hidden><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="tTre">
+  <h2 id="tTre" data-titulo="TREINAR FASE" aria-label="Treinar fase"></h2>
+  <p id="sTre"></p>
+  <div class="rolar" id="fasesTreino"></div>
+  <button class="ok voltar" data-txt="VOLTAR" data-cor="#2a160e" aria-label="Voltar"></button>
 </div></div>
 <div class="painel" id="pAnuncio" hidden><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="tAnu">
   <h2 id="tAnu" data-titulo="SOBREVIDA" aria-label="Sobrevida"></h2>
@@ -150,12 +185,22 @@ button canvas{image-rendering:pixelated;display:block;pointer-events:none}
     <p>A cada 8 acertos o multiplicador sobe, até X8. Se perder uma vida, ele volta para X1. Acertar quem está mergulhando vale o dobro.</p>
     <h3>Moedas</h3>
     <p>Quando o Gerente do Banco passar, pegue as moedas de contorno verde. Elas valem pontos.</p>
+    <h3>Fases e personagens</h3>
+    <p>Cada fase tem 10 ondas e termina com um chefão. Vença a fase para liberar um personagem mais poderoso. Ele fica guardado neste aparelho.</p>
+    <h3>Itens</h3>
+    <p>Rivais às vezes soltam itens de contorno verde. O café acelera os tiros, o chapéu protege de um tiro e o trator limpa a tela.</p>
+    <h3>Missão do dia</h3>
+    <p>Todo dia tem uma missão nova. Quem cumpre começa as partidas do dia com um chapéu.</p>
+    <h3>Treinar fase</h3>
+    <p>Comece direto em uma fase que você já alcançou. Dá para liberar personagens, mas os pontos não valem para o ranking.</p>
     <h3>Pragas e chuva</h3>
     <p>A cada 5 ondas aparece uma praga gigante. Vencer devolve uma vida. Depois da onda 15 vem a chuva, e dá para respirar um pouco.</p>
     <h3>Sobrevida</h3>
     <p>Perdeu? Veja um anúncio de 15 segundos e continue de onde parou. Vale quantas vezes você quiser.</p>
     <h3>Ranking</h3>
-    <p>Entre com o seu @ do Instagram para aparecer no ranking geral. Vale a sua melhor pontuação.</p>
+    <p>Entre com o seu @ do Instagram para aparecer no ranking. O geral guarda a sua melhor pontuação, e o de hoje recomeça à meia-noite.</p>
+    <h3>Seus dados</h3>
+    <p>O jogo conta os acessos, as partidas e o tempo de jogo, por aparelho e com o seu @, se você entrar com ele. Só quem faz o jogo vê esses números.</p>
   </div>
   <button class="ok voltar" data-txt="VOLTAR" data-cor="#2a160e" aria-label="Voltar"></button>
 </div></div>
@@ -243,6 +288,42 @@ const RITMO = {
   musicaIntensa: 7,                            // a partir deste nível entra o tema mais acelerado
 };
 
+/* Fases: cada uma tem 10 ondas, com uma praga no meio e o chefão da fase no final.
+   Vencer a fase libera o personagem que tem esse número em "fase". Depois da 6 o jogo segue sem fim. */
+const FASES = {
+  ondas: 10,
+  nomes: ['PLANTIO','LAVOURA VERDE','FLORADA','TEMPO FECHADO','COLHEITA','SAFRA RECORDE'],
+  vidaChefe: 1.15,          // o chefão da fase aguenta 15% a mais
+  festa: 4.5, festaCurta: 2.2,   // segundos da comemoração, com e sem personagem novo
+};
+/* Itens que os rivais soltam ao cair. "sorteio" repete o nome para ele sair mais. */
+const ITENS = {
+  chance: .05, espera: 10,  // chance por rival e segundos mínimos entre um item e outro
+  queda: 52, sorteio: ['cafe','cafe','chapeu','chapeu','trator'],
+  cafe: 7, cafeRitmo: .6,   // segundos de café e intervalo entre tiros (60% do normal)
+  tratorVel: 300, tratorDano: 3, tratorPraga: 5,
+};
+/* Missões do dia, uma por dia, em rodízio. "com" exige um personagem; "max" vale o melhor valor, sem somar. */
+const MISSOES = [
+  { txt:'Vença uma praga com o Estagiário', tipo:'praga', meta:1, com:'estagiario' },
+  { txt:'Pegue 20 moedas', tipo:'moeda', meta:20 },
+  { txt:'Acerte 60 rivais com o RTV', tipo:'acerto', meta:60, com:'rtv' },
+  { txt:'Chegue ao multiplicador X8', tipo:'mult', meta:8, max:true },
+  { txt:'Pegue 4 itens na lavoura', tipo:'item', meta:4 },
+  { txt:'Acerte 15 rivais em pleno mergulho', tipo:'mergulho', meta:15 },
+  { txt:'Vença 2 pragas', tipo:'praga', meta:2 },
+  { txt:'Faça 8.000 pontos numa partida', tipo:'pontos', meta:8000, max:true },
+  { txt:'Acerte 60 rivais com o ATV', tipo:'acerto', meta:60, com:'atv' },
+  { txt:'Jogue com 3 personagens diferentes', tipo:'personagem', meta:3 },
+  { txt:'Vença uma praga sem perder vida', tipo:'limpa', meta:1 },
+  { txt:'Acerte 80 rivais com o RC', tipo:'acerto', meta:80, com:'rc' },
+  { txt:'Chegue à onda 8', tipo:'onda', meta:8, max:true },
+];
+const LINK_JOGO = 'https://agrobusinessbr.github.io/morcegagem-game/';
+const NIVEIS = {            // nome do nível e cores: letra e fundo do quadro no menu
+  comum:['COMUM','#f4dfa4','#a8512f'], raro:['RARO','#9fd4ff','#2a5488'], epico:['ÉPICO','#e2b4ff','#663092'], lendario:['LENDÁRIA','#ffe27a','#a86a08'],
+};
+
 const CHEFES = {
   // No 1º ciclo cada onda de praga sorteia 1 das 3 do seu grupo; depois da chuva vale qualquer uma
   grupos: [['lagarta','percevejo','vaquinha'], ['cigarrinha','mosca','cartucho'], ['bicudo','nematoide','acaro']],
@@ -275,7 +356,9 @@ const NOMES_CHEFES = { lagarta:'LAGARTA GIGANTE', percevejo:'PERCEVEJO GIGANTE',
 const DICAS_CHEFES = { lagarta:'ATIRE SEM PARAR', percevejo:'FUJA DA MARCA VERMELHA', cigarrinha:'ACERTE QUANDO ELA POUSAR', mosca:'QUANTO MAIS TIRO, MAIS MOSCA', bicudo:'SÓ LEVA DANO QUANDO FICA TONTO', nematoide:'ESPERE ELE SAIR DA TERRA', vaquinha:'ACOMPANHE O VAIVÉM DELA', cartucho:'DE QUAL PÉ DE MILHO ELA SAI?', acaro:'A TEIA PRENDE, SAIA LOGO DELA' };
 
 // Endereço que guarda o ranking (Google Apps Script). Vazio = jogo sem ranking.
-const URL_RANKING = 'https://script.google.com/macros/s/AKfycbxl1uTlx44FmvN0Jfu0w3Ko0IN335YPoOvfHFdQOrGvzF9L0dYNGw_GlGYAoIvIPd4_/exec';
+// Modo de teste (?teste=1 no endereço, ou a prévia no Claude): tocar na sombra libera o personagem, e nada vai para o ranking
+const TESTE = /[?&]teste\b/.test(location.search) || /claude/.test(location.hostname);
+const URL_RANKING = TESTE ? '' : 'https://script.google.com/macros/s/AKfycbxl1uTlx44FmvN0Jfu0w3Ko0IN335YPoOvfHFdQOrGvzF9L0dYNGw_GlGYAoIvIPd4_/exec';
 
 const VEL_FUNDO = 26;       // rolagem do cenário, px/s
 
@@ -307,20 +390,26 @@ const ANUNCIOS = [
 ].filter(a=>!a.fake || typeof AnunciosFake!=='undefined');     // sem o arquivo anuncios-fake.js, os fakes ficam de fora
 
 /* Gerente do Banco: passa de vez em quando jogando moedas para o jogador pegar. */
-const GERENTE = { primeira: 14, intervalo: 24, moedas: 5, velocidade: 42, chanceMoeda: .18 };   // chanceMoeda: inimigo solta moeda quando se joga com o Gerente
+const GERENTE = { primeira: 14, intervalo: 24, moedas: 5, velocidade: 42, chanceMoeda: .35 };   // chanceMoeda: inimigo solta moeda quando se joga com o Gerente
 
-/* Personagens. "espera" é o intervalo entre tiros do jogador;
-   "vida" é quantos acertos ele aguenta quando aparece como inimigo. */
+/* Personagens, na ordem do menu. "espera" é o intervalo entre tiros do jogador;
+   "vida" é quantos acertos ele aguenta quando aparece como inimigo. "fase" é a que precisa vencer para liberar.
+   Opcionais: vidas (no lugar das 3), rapido (velocidade) e corpo (tamanho na hora de levar tiro). */
 const PERSONAGENS = {
-  produtor: { curto:'PRODUTOR', nome:'PRODUTOR RURAL', arma:['MILHO RETO E FORTE, DEPOIS','UM LEQUE DE GRÃOS DE SOJA'], icones:['milho','soja'], espera:.34, vida:2 },
-  rtv:      { curto:'RTV', nome:'REPRESENTANTE TÉCNICO DE VENDAS', arma:['DOIS TALÕES DE PEDIDOS','LADO A LADO'], icones:['talaoRTV','talaoRTV'], espera:.38, vida:1 },
-  rc:       { curto:'RC', nome:'REPRESENTANTE COMERCIAL DE VENDAS', arma:['UM TALÃO DE PEDIDOS POR VEZ,','EM RITMO ACELERADO'], icones:['talaoRC'], espera:.20, vida:1 },
-  atv:      { curto:'ATV', nome:'ASSISTENTE TÉCNICO DE VENDAS', arma:['BANDEIRINHAS EM ZIGUE-ZAGUE','QUE ATRAVESSAM UM INIMIGO'], icones:['bandeira'], espera:.32, vida:1 },
-  credito:  { curto:'CRÉDITO', nome:'MOÇA DO CRÉDITO', arma:['UM PEDIDO NEGADO BEM GRANDE,','QUE BARRA ATÉ DOIS DE UMA VEZ'], icones:['negado'], espera:.46, vida:1 },
-  gerente:  { curto:'GERENTE', nome:'GERENTE DO BANCO', arma:['MOEDAS EM SEQUÊNCIA. RIVAIS','TAMBÉM SOLTAM MOEDAS'], icones:['moeda'], espera:.21, vida:1 },
+  estagiario: { nivel:'comum', curto:'ESTAGIÁRIO', nome:'PRIMEIRO DIA NO CAMPO', arma:['JOGA O QUE TIVER NA MÃO.','DE VEZ EM QUANDO, CAPRICHA!'], icones:['prancheta','marmita'], espera:.27, vida:1 },
+  atv:      { nivel:'comum', curto:'ATV', nome:'ASSISTENTE TÉCNICO DE VENDAS', arma:['BANDEIRINHAS EM ZIGUE-ZAGUE','QUE ATRAVESSAM UM INIMIGO'], icones:['bandeira'], espera:.32, vida:1 },
+  rtv:      { nivel:'comum', curto:'RTV', nome:'REPRESENTANTE TÉCNICO DE VENDAS', arma:['DOIS TALÕES DE PEDIDOS','LADO A LADO'], icones:['talaoRTV','talaoRTV'], espera:.38, vida:1 },
+  rc:       { nivel:'comum', curto:'RC', nome:'REPRESENTANTE COMERCIAL DE VENDAS', arma:['UM TALÃO DE PEDIDOS POR VEZ,','EM RITMO ACELERADO'], icones:['talaoRC'], espera:.20, vida:1 },
+  produtor: { nivel:'comum', curto:'PRODUTOR', nome:'PRODUTOR RURAL', arma:['MILHO RETO E FORTE, DEPOIS','UM LEQUE DE GRÃOS DE SOJA'], icones:['milho','soja'], espera:.34, vida:2 },
+  credito:  { nivel:'raro', fase:1, curto:'CRÉDITO', nome:'MOÇA DO CRÉDITO', arma:['O PEDIDO NEGADO BARRA DOIS','RIVAIS E TAMBÉM OS TIROS'], icones:['negado'], espera:.42, vida:1 },
+  agronoma: { nivel:'raro', fase:2, curto:'AGRÔNOMA', nome:'ENGENHEIRA AGRÔNOMA', arma:['RECEITUÁRIO CERTEIRO, COM','DANO DOBRADO NAS PRAGAS'], icones:['receita'], espera:.33, vida:1 },
+  caramelo: { nivel:'raro', fase:3, curto:'CARAMELO', nome:'VIRA-LATA CARAMELO', arma:['PEQUENO E VELOZ. O LATIDO','APAGA OS TIROS POR PERTO'], icones:['latido'], espera:.30, vida:1, rapido:1.35, corpo:.7 },
+  gerente:  { nivel:'epico', fase:4, curto:'GERENTE', nome:'GERENTE DO BANCO', arma:['MOEDAS EM DOBRO, E OS RIVAIS','SOLTAM MAIS DINHEIRO'], icones:['moeda','moeda'], espera:.21, vida:1 },
+  piloto:   { nivel:'epico', fase:5, curto:'PILOTO', nome:'PILOTO DE DRONE', arma:['O DRONE VOA AO LADO, PROCURA','O ALVO E ATIRA JUNTO'], icones:['drone'], espera:.20, vida:1 },
+  esposa:   { nivel:'lendario', fase:6, curto:'ESPOSA', nome:'ESPOSA DO PRODUTOR', arma:['TRÊS ESPIGAS DE OURO POR VEZ','E UMA VIDA A MAIS'], icones:['ouro','ouro'], espera:.27, vida:1, vidas:4 },
 };
-const ORDEM = ['produtor','rtv','rc','atv','credito','gerente'];
-const RIVAIS = ORDEM.filter(id=>id!=='gerente');   // o Gerente é do bem: nunca aparece como inimigo
+const ORDEM = Object.keys(PERSONAGENS);
+const RIVAIS = ['produtor','rtv','rc','atv','credito'];   // quem aparece como inimigo
 
 /* =====================================================================
    2. SPRITES: cada letra é uma cor da paleta, "." é transparente
@@ -329,7 +418,7 @@ const L = 240, A = 360;     // largura e altura internas da tela
 const CORES = {
   k:'#23140e', s:'#e0a070', d:'#b87849', h:'#3a2015', w:'#ffffff', p:'#8b95a3',
   y:'#ffd23c', Y:'#d8981c', r:'#e03a2c', R:'#9c2018', b:'#3f6fc4', B:'#2a4c90',
-  n:'#6b3a1e', u:'#1f7cf0', U:'#1250ac', t:'#e2cc96', T:'#a98e58', m:'#4a2a18',
+  C:'#dc9440', D:'#a3601f', n:'#6b3a1e', u:'#1f7cf0', U:'#1250ac', t:'#e2cc96', T:'#a98e58', m:'#4a2a18',
   o:'#ff8420', g:'#6fce3c', c:'#f4dfa4', a:'#2c3350', v:'#ff8fa8', j:'#c23aa0', J:'#7d2068', i:'#a8431c', l:'#2a9a5c', L:'#175a36', f:'#ff4d1f', e:'#c39a4c',
   G:'#2f8a2a', q:'#b6f03c', Q:'#f0ffa8', x:'#ff2a2a', z:'#b0763a', Z:'#6a4018',
 };
@@ -370,7 +459,49 @@ const ARTE = {
     '....sswwwwss....','.....dssssd.....','...lllwyywlll...','..llllwyywllll..',
     '..ll.llyyll.ll..','..ll.llyyll.ttt.','..ss.llllll.tyyt','....LLLLLLLLtyyt',
     '....LLL..LLLtttt','....LLL..LLL....','....kkk..kkk....','...kkkk..kkkk...'] },
+  estagiario: { pele:['#eab088', '#bd7f55'], px:[
+    '................','.....gggggg.....','....gggggggg....','....gggwwggg....',
+    '...GGGGGGGGGGG..','....hssssssh....','....wkwsswkw....','....ssssssss....',
+    '....ssskksss....','.....dssssd.....','...wwwbwwbwww...','..wwwwwbbwwwww..',
+    '..ww.wwbbww.ww..','..ss.wyyyyw.ss..','..ss.wykkyw.ss..','....bbbbbbbb....',
+    '....bbb..bbb....','....bbb..bbb....','....rrr..rrr....','...wwww..wwww...'] },
+  agronoma: { pele:['#b0713f', '#844e28'], px:[
+    '.....hhhhhh.....','....hhhhhhhh....','...hhhhhhhhhh...','..hhhhhhhhhhhh..',
+    '..hhhsssssshhh..','..hhsssssssshh..','..hhkwkkkkwkhh..','..hhsssssssshh..',
+    '..hhsswwwwsshh..','...hh.dssd.hh...','...lllwwwwlll...','..wlllLwwLlllw..',
+    '..ww.llllll.tttt','..ww.LllllL.twwt','..ss.llllll.twgt','....ttttttttTwwt',
+    '....ttt..ttttttt','....ttt..ttt....','....nnn..nnn....','...nnnn..nnnn...'] },
+  caramelo: { px:[
+    '................','................','................','................',
+    '...DD......DD...','..DDDCCCCCCDDD..','..DDCCCCCCCCDD..','..DDCkCCCCkCDD..',
+    '..D.CCCwwCCC.D..','....CCwkkwCC....','....CCwwwwCC..C.','.....CwrrwC...CC',
+    '....rrrryrrr..CC','....CCccccCC.CC.','...CCCccccCCCC..','...CCCccccCCC...',
+    '...CCCccccCCC...','...CCC....CCC...','...CCC....CCC...','...ccc....ccc...'] },
+  piloto: { pele:['#d99a68', '#ab6f42'], px:[
+    '................','.....kkkkkk.....','....kkkkkkkk....','...pkkkkkkkkp...',
+    '...pksssssskp...','..ppsssssssspp..','..ppuuwuuuuupp..','..ppUuuuuuuUpp..',
+    '....sswwwwss....','.....dssssd.....','...ooowaawooo...','..oooooaaooooo..',
+    '..oo.oowwoo.oo..','..ookkkkkkkkoo..','..sskykkkkrkss..','....aaaaaaaa....',
+    '....aaa..aaa....','....aaa..aaa....','....kkk..kkk....','...kkkk..kkkk...'] },
+  esposa: { pele:['#f0b98c', '#c98a5c'], px:[
+    '.....wwwwww.....','....wwwwwwww....','....jjjjjjyj....','.wwwwwwwwwwwwww.',
+    '.cccccccccccccc.','...YssssssssY...','...yskssssksy...','..yyssssssssyy..',
+    '..yysssrrsssyy..','..yy..dssd..yy..','..yyrrryyrrryy..','..yrrrrrrrrrry..',
+    '..rr.rryyrr.rr..','..ss.yyyyyy.ss..','..ss.bbbbbb.ss..','....bbbbbbbb....',
+    '....bbb..bbb....','....bbb..bbb....','....nnn..nnn....','...nnnn..nnnn...'] },
+  drone:    { px:['ppppp...ppppp','..k.......k..','..kwwwwwwwk..','...wwuuuww...','...wwwwwww...','....k...k....'] },
+  chapeu:   { px:['...yyyyy...','..yyyyyyy..','..yyYyYyy..','..RRRRRRR..','yyyyyyyyyyy','.YYYYYYYYY.'] },
+  trator:   { px:['....kkkkkk....','....kwwwwk....','....kwwwwk....','.kk.gggggg.kk.','kkk.gyyyyg.kkk','kpk.gggggg.kpk','kkk.gkkkkg.kkk','kpk.gggggg.kpk','.kk.gGGGGg.kk.','....GGGGGG....'] },
+  cadeado:  { px:['..ppp..','.p...p.','.p...p.','yyyyyyy','yyykyyy','yyykyyy','YYYYYYY'] },
   // Projéteis
+  prancheta:{ px:['..ppp..','nnnnnnn','nwwwwwn','nwppwwn','nwwwwwn','nwpppwn','nwwwwwn','nnnnnnn'] },
+  bone:     { px:['..ggg...','.ggggg..','ggggggg.','GGGGGGGG'] },
+  cafe:     { px:['wwwww..','wnnnwww','wwwww.w','wwwwwww','.www...'] },
+  marmita:  { px:['pppppppp','pwwwwwwp','.pwwwwp.','pppppppp','prrrrrrp','prrrrrrp','.pppppp.'] },
+  receita:  { px:['wwwwwww','wgggwww','wGgwwww','wwwwwww','wpppppw','wwwwwww','wpppwww','wwwwwww'] },
+  latido:   { px:['...ccccc...','.ccc...ccc.','cc.......cc','....ccc....','..cc...cc..'] },
+  gota:     { px:['..w..','.uuu.','uuwuu','uuuuu','.uUu.'] },
+  ouro:     { px:['.QQQ.','QyQyQ','yyQyy','QyyyQ','gyYyg','gYyYg','ggygg','.ggg.','..g..'] },
   negado:   { px:['wwwwwwww','wrwwwwrw','wwrwwrww','wwwrrwww','wwwrrwww','wwrwwrww','wrwwwwrw','wwwwwwww'] },
   moeda:    { px:['.yyyyy.','yyQQQYy','yQyYyYy','yQyYyYy','yQyYyYy','yyYYYYy','.yyyyy.'] },
   milho:    { px:['.yyy.','yYyYy','yyyyy','YyYyY','gyyyg','gYyYg','ggygg','.ggg.','..g..'] },
@@ -424,14 +555,15 @@ function montar(nome, contorno='#23140e', passo=0, chapado=null){
   return contornar(miolo,contorno);
 }
 const SPR = {};
-for(const id of ORDEM) SPR[id] = { quadros:[montar(id,undefined,1),montar(id,undefined,2)], parado:montar(id), branco:montar(id,'#fff',0,'#fff') };
+for(const id of ORDEM) SPR[id] = { quadros:[montar(id,undefined,1),montar(id,undefined,2)], parado:montar(id), branco:montar(id,'#fff',0,'#fff'), sombra:montar(id,'#0c0a12',0,'#1c1826') };
 const TIRO = {}, TIRO_INIMIGO = {};          // tiros inimigos têm contorno vermelho
-for(const id of ['milho','soja','talaoRTV','talaoRC','bandeira','negado','moeda','gosma','ferrao','nuvem','seiva','algodao']){ TIRO[id]=montar(id); TIRO_INIMIGO[id]=montar(id,'#d4001c'); }
+for(const id of ['drone','chapeu','trator','cadeado','prancheta','bone','cafe','marmita','receita','latido','gota','ouro','milho','soja','talaoRTV','talaoRC','bandeira','negado','moeda','gosma','ferrao','nuvem','seiva','algodao']){ TIRO[id]=montar(id); TIRO_INIMIGO[id]=montar(id,'#d4001c'); }
 for(const id of ['lagartinha','percevejinho']){
   const a = montar(id,'#d4001c'), b = novoCanvas(a.width,a.height), g = b.getContext('2d');
   g.translate(a.width,0); g.scale(-1,1); g.drawImage(a,0,0);      // segundo quadro: espelhado
   SPR[id] = { quadros:[a,b], parado:a, branco:silhueta(a,'#fff') };
 }
+const ITEM = Object.fromEntries(['cafe','chapeu','trator'].map(id=>[id,montar(id,'#2fe06a')]));
 const MOEDA = montar('moeda','#2fe06a');              // contorno verde: é para pegar
 TIRO_INIMIGO.seiva = montar('seiva','#a020e0');       // roxo: não tira vida, só deixa lento
 const BOI = montar('boi','#4a3a2c'), BOI_NOITE = montar('boi','#12081c',0,'#6b5f86');
@@ -500,6 +632,8 @@ function pasto(g,h){
   ret(g,'#62a03c',0,0,L,h);
   for(let i=0;i<h*1.6;i++) ret(g,i%3?'#548f33':'#76b34a',sorte(L),sorte(h),i%2?2:1,1);
 }
+let safra = 1;                           // fase pintada no cenário: 0 plantio, 1 verde, 2 florada, 3 tempo fechado, 4 colheita, 5 safra recorde
+const SECA = () => safra>3;
 let noturno = false;                     // true enquanto pinta a versão sombria dos trechos
 function arvoreSeca(g,x,y){
   ret(g,'rgba(5,0,15,.5)',x-8,y+15,20,3);
@@ -552,7 +686,11 @@ const TRECHOS = [
       ret(g,'#8c4a2a',0,0,L,h);
       for(let x=-2;x<L;x+=12) for(let y=0;y<h;y+=6){ const d=sorte(2), roida=noturno&&(x*7+y*13)%11<6;
         if(roida){ sorte(); ret(g,'#4a3a1c',x+4,y+1,1,4); continue; }             // planta comida pela praga
-        ret(g,'#2f6e26',x+d,y,9,5); ret(g,'#438c33',x+d+1,y,6,3); ret(g,'#62ab45',x+d+2+sorte(3),y+1,2,1); } } },
+        const q = sorte(3);
+        if(!safra){ ret(g,'#5fae3c',x+d+3,y+1,3,1); ret(g,'#3f7f2a',x+d+4,y+2,1,2); continue; }                 // recém-nascida
+        const [a,b,c] = SECA() ? ['#a8782a','#cf9c3a','#f0cc6a'] : ['#2f6e26','#438c33','#62ab45'];
+        ret(g,a,x+d,y,9,5); ret(g,b,x+d+1,y,6,3); ret(g,c,x+d+2+q,y+1,2,1);
+        if(safra===2 && (x*5+y*3)%4<2){ ret(g,'#f3e4ff',x+d+1+q,y,2,2); ret(g,'#c58be8',x+d+5,y+3,1,1); } } } },
   { h:210, bois:[[30,40],[92,74],[188,44],[60,150],[150,172]], pintar(g,h){ // pasto com açude
       pasto(g,h); for(const [x,y,r] of [[168,112,20],[186,116,22],[204,110,18]]) bola(g,'#a8512f',x,y,r+3);
       for(const [x,y,r] of [[168,112,20],[186,116,22],[204,110,18]]) bola(g,'#3c8fc4',x,y,r);
@@ -562,8 +700,11 @@ const TRECHOS = [
       ret(g,'#7c4527',0,0,L,h);
       for(let y=-4;y<h;y+=11) for(let x=-2;x<L;x+=10){ const a=x+sorte(2),b=y+sorte(2);
         if(noturno&&((x+2)*3+(y+4)*5)%7<4){ ret(g,'#5a4522',a+3,b+3,2,8); ret(g,'#5a4522',a+5,b+3,3,1); continue; }
-        ret(g,'#336f22',a+3,b,2,11); ret(g,'#4c9430',a,b+3,4,2); ret(g,'#4c9430',a+5,b+5,4,2); ret(g,'#336f22',a,b+5,2,2); ret(g,'#336f22',a+7,b+7,2,2);
-        ret(g,'#d8b04a',a+3,b-1,2,3); if(sorte()>.5) ret(g,'#e8b422',a+5,b+3,2,3); } } },
+        const espiga = sorte()>.5;
+        if(!safra){ ret(g,'#4c9430',a+2,b+6,2,1); ret(g,'#4c9430',a+5,b+6,2,1); ret(g,'#336f22',a+4,b+6,1,3); continue; }
+        const [e,f] = SECA() ? ['#a07a34','#d6ae58'] : ['#336f22','#4c9430'];
+        ret(g,e,a+3,b,2,11); ret(g,f,a,b+3,4,2); ret(g,f,a+5,b+5,4,2); ret(g,e,a,b+5,2,2); ret(g,e,a+7,b+7,2,2);
+        ret(g,safra===2?'#fff0a8':'#d8b04a',a+3,b-1-(safra===2),2,3+(safra===2)); if(espiga||safra===5) ret(g,safra===5?'#ffd23c':'#e8b422',a+5,b+3,2,3); } } },
   { h:180, bois:[[24,60],[70,100],[120,56],[170,112],[196,64],[110,140]], pintar(g,h){ // curral
       pasto(g,h); ret(g,'#a86a40',12,38,216,124); for(let i=0;i<260;i++) ret(g,i%2?'#98603a':'#b87a4e',12+sorte(213),38+sorte(122),2,1);
       for(const x of [12,226]) for(let y=34;y<162;y+=12){ ret(g,'#5a3018',x+1,y,3,11); ret(g,'#dcb27a',x,y,2,9); }
@@ -582,6 +723,15 @@ for(const t of TRECHOS){
     return img;
   };
   t.img = pintarTudo();
+  // Cenário de cada fase, pintado só quando ela chega
+  t.dia = [,t.img];
+  t.daFase = n => {
+    if(t.dia[n]) return t.dia[n];
+    const guarda = semente; safra = n; semente = semInicial; const img = t.dia[n] = pintarTudo(), g = img.getContext('2d'); safra = 1; semente = guarda;
+    const luz = [,,'#fff4fa','#8fa3bd','#ffe9c0','#ffd49a'][n];
+    if(luz){ g.globalCompositeOperation='multiply'; g.fillStyle=luz; g.fillRect(0,0,L,t.total); }
+    return img;
+  };
   // Versão sombria: mesmo lugar, com lavoura roída, árvores secas, caveiras e luz de noite
   noturno = true; semente = semInicial; t.noite = pintarTudo(); noturno = false;
   const g = t.noite.getContext('2d');
@@ -605,6 +755,7 @@ const TEMAS = {
   acaro:      { cor:'rgba(90,40,20,.2)', img:azulejo(g=>{ g.strokeStyle='rgba(225,220,245,.28)'; g.lineWidth=1; for(let i=0;i<9;i++){ const x=sorte(L),y=40+sorte(176); for(let k=0;k<8;k++){ const a=k*.785; g.beginPath(); g.moveTo(x,y); g.lineTo(x+Math.cos(a)*26,y+Math.sin(a)*26); g.stroke(); } for(const q of [9,17,25]){ g.beginPath(); for(let k=0;k<=8;k++) g.lineTo(x+Math.cos(k*.785)*q,y+Math.sin(k*.785)*q); g.stroke(); } } }) },
   nematoide:  { cor:'rgba(110,20,0,.25)', img:azulejo(g=>{ for(let i=0;i<16;i++){ let x=sorte(L),y=sorte(200); for(let k=0;k<22;k++){ ret(g,'#0c0408',x,y,3,2); if(k%3===0) ret(g,'#7a2410',x,y+2,2,1); x+=sorte(5)-2.5; y+=sorte(3); } } }) },   // chão rachado
 };
+let cenario = 1;                         // fase que aparece no fundo
 let tema = null, chuva = 0;              // chuva: 0 a 1
 const GOTAS = Array.from({length:110},(_,i)=>({x:sorte(L+60),y:sorte(A),v:330+sorte(190),n:4+sorte(7)}));
 function desenharChuva(){
@@ -629,7 +780,7 @@ function desenharFundo(){
     if(y < -t.total) y += alturaFundo;
     if(y >= A) y -= alturaFundo;
     if(y <= -t.total || y >= A) continue;
-    if(treva<1) ctx.drawImage(t.img,0,y);
+    if(treva<1) ctx.drawImage(t.daFase(cenario),0,y);
     if(treva>0){ ctx.globalAlpha=treva; ctx.drawImage(t.noite,0,y); ctx.globalAlpha=1; }
     for(const b of t.bois){              // bois andam devagar e balançam ao pastar
       const x = b.x+Math.sin(relogio*.4+b.fase)*6, indo = Math.cos(relogio*.4+b.fase)>0, by = y+b.y+(Math.sin(relogio*2+b.fase)>.6?1:0);
@@ -762,24 +913,46 @@ function nivel(){
   const de = c ? Math.min(CICLO.medioMax,CICLO.nivelMedio+(c-1)*CICLO.medioPorCiclo) : CICLO.nivelInicio;
   return de+(Math.min(CICLO.fimMax,CICLO.nivelFim+c*CICLO.fimPorCiclo)-de)*p**CICLO.curva;
 }
+/* ---------- Fases ---------- */
+const fase = () => Math.ceil(onda/FASES.ondas), fimDeFase = () => onda%FASES.ondas===0;
+const nomeFase = n => FASES.nomes[(n-1)%FASES.nomes.length];
+const vidasMax = () => PERSONAGENS[j.id].vidas||JOGADOR.vidas;
+let festa = null;                        // { t, n, id } durante a comemoração de fase vencida
+const extras = new Set();                // liberados só no modo de teste
+const liberado = id => !PERSONAGENS[id].fase || PERSONAGENS[id].fase<=faseVencida || extras.has(id);
+function vencerFase(){
+  const n = fase(), novo = ORDEM.find(id=>PERSONAGENS[id].fase===n && !liberado(id));
+  if(n>faseVencida){ faseVencida = n; if(!TESTE) guardar('morcegagem-fase',n); }
+  festa = { n, id:novo, t:novo?FASES.festa:FASES.festaCurta };
+  if(novo) [523,659,784,1047,784,1047,1319].forEach((f,i)=>bipe(f,f,.18,'square',.045,.5+i*.13));
+  for(let i=0;i<(novo?5:2);i++) particulas(30+Math.random()*180,60+Math.random()*120,['#ffd23c','#8ee85a','#fff','#ff8fa8'],18);
+  aviso.textContent = `Fase ${n} concluída.`+(novo?` Personagem liberado: ${PERSONAGENS[novo].nome}`:'');
+}
 function ondasAtePraga(){ const p = posCiclo(); return (CICLO.pragas.find(x=>x>=p) ?? CICLO.ondas+CICLO.pragas[0])-p; }
 let ritmoAtual = RITMO.inicio;           // segue o nível suavemente
 const ritmoAlvo = () => Math.min(RITMO.max,RITMO.inicio+(nivel()-1)*RITMO.porNivel);
 let ordemPragas = [];
 const embaralhar = l => { l=[...l]; for(let i=l.length-1;i>0;i--){ const k=Math.floor(Math.random()*(i+1)); [l[i],l[k]]=[l[k],l[i]]; } return l; };
 
-function iniciarPartida(){
+let itens = [], tItem = 0, trator = null, treino = 0;        // treino: fase em que a partida começou, ou 0 se vale para o ranking
+let partida = null;                      // { id, seg, enviado }: contagem para a aba NÚMEROS
+let venceuDesafio = false;
+function iniciarPartida(f=0){
   grupo = null; ritmoAtual = RITMO.inicio;
-  j = { id:ORDEM[escolhido], x:L/2, y:A-22, vidas:JOGADOR.vidas, inv:1, recarga:0, alterna:0, andando:false };
-  inimigos=[]; balas=[]; balasInimigas=[]; efeitos=[]; onda=0; pontos=0; acertos=0; sequencia=0; tremor=0; chefe=null; enfezado=0;
+  if(!liberado(ORDEM[escolhido])) return;
+  guardar('morcegagem-personagem',ORDEM[escolhido]); festa = null; treino = f; cenario = f ? (f-1)%FASES.nomes.length : 0; ordemPragas = []; itens = []; tItem = 4; trator = null; venceuDesafio = false;
+  if(partida) registrar('partida'); partida = { id:hex(6), seg:0, enviado:-1 };
+  j = { id:ORDEM[escolhido], x:L/2, y:A-22, droneX:L/2+26, vidas:PERSONAGENS[ORDEM[escolhido]].vidas||JOGADOR.vidas, inv:1, recarga:0, alterna:0, andando:false, cafe:0, chapeu:missaoHoje().feita, inteiro:true };
+  inimigos=[]; balas=[]; balasInimigas=[]; efeitos=[]; onda=f?(f-1)*FASES.ondas:0; pontos=0; acertos=0; sequencia=0; tremor=0; chefe=null; enfezado=0;
   moedas=[]; visita=null; tVisita=GERENTE.primeira; viuGerente=false; sobrevidas=ANUNCIO.porPartida;
-  estado='jogo'; arrasto=null; proximaOnda();
+  estado='jogo'; arrasto=null; proximaOnda(); evento('personagem',1,j.id);
   aviso.textContent = 'Partida iniciada com '+PERSONAGENS[j.id].nome;
 }
 
 function proximaOnda(){
-  onda++; espera = ONDAS.intervalo; tTiro = 1; tMergulho = 3; balasInimigas = [];
-  if(posCiclo()===1) ordemPragas = ciclo() ? embaralhar(CHEFES.grupos.flat()) : CHEFES.grupos.map(g=>embaralhar(g)[0]);
+  onda++; espera = ONDAS.intervalo+(festa?.t||0)+(onda%FASES.ondas===1?.8:0); tTiro = 1; tMergulho = 3; balasInimigas = [];
+  evento('onda',treino?0:onda);
+  if(posCiclo()===1 || !ordemPragas.length) ordemPragas = ciclo() ? embaralhar(CHEFES.grupos.flat()) : CHEFES.grupos.map(g=>embaralhar(g)[0]);
   if(CICLO.pragas.includes(posCiclo())) return chamarChefe();
   inimigos = [];
   const total = Math.min(ONDAS.inimigosMax, Math.round(ONDAS.inimigosInicio+(nivel()-1)*ONDAS.inimigosPorOnda)), extra = Math.round(total*ONDAS.reforco);
@@ -806,15 +979,23 @@ function chamarReforco(){
 /* ---------- Armas do jogador ---------- */
 function atirar(){
   const t = (tipo,dx,vx,vy,extra={}) => balas.push({ tipo, x:j.x+dx, x0:j.x+dx, y:j.y-13, vx, vy, t:0, dano:1, fura:0, atingidos:[], ...extra });
-  j.recarga = PERSONAGENS[j.id].espera;
+  j.recarga = PERSONAGENS[j.id].espera*(j.cafe>0?ITENS.cafeRitmo:1);
   if(j.id==='produtor'){
     if(j.alterna++%2===0) t('milho',0,0,-270,{dano:2});
     else for(const vx of [-48,0,48]) t('soja',0,vx,-230);
   }
   if(j.id==='rtv') for(const dx of [-7,7]) t('talaoRTV',dx,0,-240,{gira:8});
   if(j.id==='rc')  t('talaoRC',0,0,-300,{gira:14});
-  if(j.id==='credito') t('negado',0,0,-225,{gira:5,dano:2,fura:1,grande:1.6});
-  if(j.id==='gerente') t('moeda',0,[-16,0,16,0][j.alterna++%4],-285,{moeda:true});
+  if(j.id==='credito') t('negado',0,0,-225,{gira:5,dano:2,fura:1,grande:1.6,apaga:9});
+  if(j.id==='gerente'){ const v=[-16,0,16,0][j.alterna++%4]; for(const dx of [-6,6]) t('moeda',dx,v,-285,{moeda:true}); }
+  if(j.id==='estagiario'){
+    if(Math.random()<.12){ t('marmita',0,0,-250,{gira:6,dano:4,fura:2,grande:1.8}); efeitos.push({ x:j.x, y:j.y-16, vx:0, vy:-18, t:.7, txt:'CAPRICHOU!' }); }
+    else t(aleatorio(['prancheta','bone','cafe']),0,(Math.random()-.5)*30,-255,{gira:9});
+  }
+  if(j.id==='agronoma') t('receita',0,0,-280,{dano:2,praga:2,grande:1.15});
+  if(j.id==='caramelo') t('latido',0,0,-265,{dano:2,fura:1,grande:1.5,apaga:.5});          // "apaga": por quantos segundos o tiro some com os dos rivais
+  if(j.id==='piloto'){ t('gota',0,0,-275); t('gota',j.droneX-j.x,0,-275,{y:j.y-34}); }
+  if(j.id==='esposa') for(const vx of [-42,0,42]) t('ouro',0,vx,-275,{dano:vx?1:2});
   if(j.id==='atv') t('bandeira',0,0,-235,{ginga:16,fura:1});
   SOM.tiro();
 }
@@ -852,6 +1033,11 @@ function acertar(e,dano){
   pontos += ganho;
   particulas(e.x,e.y,CORES_POEIRA[e.id]);
   efeitos.push({ x:e.x, y:e.y, vx:0, vy:-24, t:.7, txt:'+'+ganho });
+  if(RIVAIS.includes(e.id)){
+    evento('acerto'); if(e.modo==='mergulho') evento('mergulho');
+    if(tItem<=0 && !trator && Math.random()<ITENS.chance){ tItem = ITENS.espera; itens.push({ id:aleatorio(ITENS.sorteio), x:limitar(e.x,14,L-14), y:e.y, t:0 }); }
+  }
+  evento('mult',multiplicador()); evento('pontos',treino?0:pontos);
   if(j.id==='gerente' && RIVAIS.includes(e.id) && Math.random()<GERENTE.chanceMoeda) soltarMoeda(e.x,e.y);
   SOM.acerto();
 }
@@ -873,20 +1059,139 @@ function atualizarMoedas(dt){
   for(const m of moedas){
     m.t+=dt; m.vy=Math.min(95,m.vy+130*dt); m.y+=m.vy*dt; m.x=limitar(m.x+m.vx*dt,8,L-8);
     if(perto(m,j,15,16)){
-      m.fim=true; const ganho=PONTOS.moeda*multiplicador(); pontos+=ganho;
+      m.fim=true; evento('moeda'); const ganho=PONTOS.moeda*multiplicador(); pontos+=ganho;
       efeitos.push({ x:j.x, y:j.y-10, vx:0, vy:-30, t:.6, txt:'+'+ganho }); bipe(988,988,.06,'square',.04); bipe(1319,1319,.14,'square',.04,.06);
     }
   }
   moedas = moedas.filter(m=>!m.fim && m.y<A+10);
 }
 
+/* ---------- Itens ---------- */
+function atualizarItens(dt){
+  tItem -= dt; j.cafe = Math.max(0,j.cafe-dt);
+  for(const i of itens){
+    i.t+=dt; i.y+=ITENS.queda*dt;
+    if(!perto(i,j,17,17)) continue;
+    i.fim = true; evento('item'); [659,880,1175].forEach((f,k)=>bipe(f,f,.1,'square',.04,k*.06));
+    if(i.id==='cafe') j.cafe = ITENS.cafe;
+    if(i.id==='chapeu') j.chapeu = true;
+    if(i.id==='trator'){ trator = { y:A+20, feriu:false }; bipe(70,120,1.1,'sawtooth',.07); }
+    efeitos.push({ x:limitar(j.x,50,L-50), y:j.y-16, vx:0, vy:-18, t:1.1, txt:{ cafe:'CAFÉ! TIRO RÁPIDO', chapeu:'CHAPÉU PROTETOR', trator:'LÁ VEM O TRATOR!' }[i.id] });
+  }
+  itens = itens.filter(i=>!i.fim && i.y<A+12);
+  if(!trator) return;
+  trator.y -= ITENS.tratorVel*dt;                            // sobe a tela e colhe o que encontrar
+  balasInimigas = balasInimigas.filter(b=>b.y<trator.y);
+  for(const e of inimigos) if(!e.morto && !e.colhido && e.y>12 && e.y>trator.y){ e.colhido = true; acertar(e,ITENS.tratorDano); }
+  inimigos = inimigos.filter(e=>!e.morto); for(const e of inimigos) if(e.y<trator.y) e.colhido = false;
+  if(chefe && !chefe.morrendo && espera<=0 && !trator.feriu && exposto(chefe)){ const p = chefe.partes.find(p=>p.y>14 && p.y>trator.y); if(p){ trator.feriu = true; ferirChefe(ITENS.tratorPraga,p,p); } }
+  if(trator.y<-20){ trator = null; for(const e of inimigos) e.colhido = false; }
+}
+
+/* ---------- Missão do dia ---------- */
+const diaLocal = (d=new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const ontem = () => { const d = new Date(); d.setDate(d.getDate()-1); return diaLocal(d); };
+let missao = {};
+function missaoHoje(){
+  const dia = diaLocal();
+  if(missao.dia!==dia) missao = { dia, n:0, feita:false, vistos:[], seq:missao.seq||0, ultima:missao.ultima||'' };
+  return missao;
+}
+const missaoDe = dia => MISSOES[Math.round(Date.parse(dia+'T00:00:00Z')/864e5)%MISSOES.length];
+function evento(tipo,q=1,quem){
+  const m = missaoHoje(), d = missaoDe(m.dia);
+  if(m.feita || d.tipo!==tipo || d.com && d.com!==j.id) return;
+  if(quem){ if(m.vistos.includes(quem)) return; m.vistos.push(quem); }
+  const n = Math.min(d.meta, d.max ? Math.max(m.n,q) : m.n+q);
+  if(n===m.n) return;
+  m.n = n;
+  if(n>=d.meta){
+    m.feita = true; m.seq = m.ultima===ontem() ? m.seq+1 : 1; m.ultima = m.dia; j.chapeu = true;
+    efeitos.push({ x:L/2, y:110, vx:0, vy:-5, t:2.6, txt:'MISSÃO DO DIA CUMPRIDA!' },{ x:L/2, y:124, vx:0, vy:-5, t:2.6, txt:'VOCÊ GANHOU UM CHAPÉU' }); SOM.vitoria(); aviso.textContent = 'Missão do dia cumprida';
+  }
+  guardar('morcegagem-missao',JSON.stringify(m));
+}
+function abrirMissao(){
+  const m = missaoHoje(), d = missaoDe(m.dia), seq = m.ultima===m.dia||m.ultima===ontem() ? m.seq : 0;
+  $('mTxt').textContent = d.txt; $('pMissao').querySelector('.barra i').style.width = m.n/d.meta*100+'%';
+  $('mProg').textContent = m.feita ? 'Cumprida! Volte amanhã para outra.' : `${m.n.toLocaleString('pt-BR')} de ${d.meta.toLocaleString('pt-BR')}`;
+  $('mSeq').textContent = seq ? `${seq} ${seq===1?'dia':'dias seguidos'} cumprindo a missão.` : 'Cumpra a de hoje para começar a contar.';
+  abrirPainel('pMissao');
+}
+
+/* ---------- Treinar fase ---------- */
+function abrirTreino(){
+  if(!liberado(ORDEM[escolhido])) return querJogar();
+  const ate = faseVencida+1, lista = [];
+  $('sTre').textContent = faseVencida ? 'Comece de uma fase que você já alcançou. Não vale para o ranking.' : 'Vença a fase 1 para poder começar direto da fase 2.';
+  for(let n=1;n<=Math.max(6,ate);n++){
+    const b = document.createElement('button'), aberta = n<=ate && faseVencida>0; b.disabled = !aberta; b.setAttribute('aria-label',`Treinar fase ${n}, ${nomeFase(n).toLowerCase()}`);
+    rotular(b,`FASE ${n} - ${nomeFase(n)}`); b.addEventListener('click',()=>{ fecharPaineis(); iniciarPartida(n); }); lista.push(b);
+  }
+  $('fasesTreino').replaceChildren(...lista); abrirPainel('pTreino');
+}
+
+/* ---------- Desafio por link e cartão para compartilhar ---------- */
+const desafio = (()=>{ const q = new URLSearchParams(location.search), meta = Math.floor(+q.get('desafio')); return meta>0 && meta<1e8 ? { meta, de:limparArroba(q.get('de')||'') } : null; })();
+const deQuem = () => desafio.de ? '@'+desafio.de.toUpperCase().slice(0,14) : 'SEU AMIGO';
+function pintarCartao(){
+  const c = novoCanvas(1080,1920), g = c.getContext('2d'), p = PERSONAGENS[j.id], img = SPR[j.id].parado, f = fase(); g.imageSmoothingEnabled = false; g.scale(4,4);
+  const escreve = (txt,y,esc,cor='#fff',sombra) => { const l = letreiro(txt,cor,sombra); g.drawImage(l,Math.round(135-l.width*esc/2),y-3*esc,l.width*esc,l.height*esc); };
+  let y = 0; for(const t of TRECHOS) if(y<480){ g.drawImage(t.daFase((f-1)%FASES.nomes.length),0,y,L*1.125,t.total*1.125); y += t.total*1.125; }
+  g.fillStyle = 'rgba(14,24,10,.62)'; g.fillRect(0,0,270,480);
+  escreve('MORCEGAGEM GAME',62,2.5,'#ffd23c','#8f1d16');
+  g.fillStyle = '#ffd23c'; g.fillRect(60,92,150,146); g.fillStyle = NIVEIS[p.nivel][2]; g.fillRect(63,95,144,140);
+  g.drawImage(img,135-img.width*3,165-img.height*3,img.width*6,img.height*6);
+  escreve(p.curto,248,2,'#ffd23c'); if(arroba) escreve('@'+arroba.toUpperCase(),268,1);
+  escreve(pontos.toLocaleString('pt-BR'),284,4); escreve(`FASE ${f} - ONDA ${onda}`,322,2,'#f4dfa4');
+  escreve('DUVIDO VOCÊ PASSAR!',348,2,'#8ee85a'); escreve('JOGUE GRÁTIS:',374,1); escreve('AGROBUSINESSBR.GITHUB.IO/MORCEGAGEM-GAME',387,1,'#ffe27a');
+  return c;
+}
+let arquivo = null;
+const textoDesafio = () => `Fiz ${pontos.toLocaleString('pt-BR')} pontos no Morcegagem Game. Duvido você passar! ${LINK_JOGO}?desafio=${pontos}${arroba?'&de='+encodeURIComponent(arroba):''}`;
+function abrirCartao(){
+  const c = pintarCartao(), img = new Image(); arquivo = null; img.alt = `Cartão com ${pontos} pontos, onda ${onda}`; img.src = c.toDataURL('image/png');
+  c.toBlob(b=>{ arquivo = b && new File([b],'morcegagem-game.png',{type:'image/png'}); rotular($('bImagem'),podeEnviar()?'COMPARTILHAR IMAGEM':'BAIXAR IMAGEM'); },'image/png');
+  $('cartao').replaceChildren(img); $('sCar').textContent = 'A imagem serve para Stories e WhatsApp. O desafio abre o jogo com a sua pontuação como meta.'; abrirPainel('pCartao');
+}
+const podeEnviar = () => { try{ return !!(noToque && arquivo && navigator.canShare?.({files:[arquivo]})); }catch{ return false; } };
+function baixarCartao(){ const a = document.createElement('a'); a.href = $('cartao').firstElementChild.src; a.download = 'morcegagem-game.png'; a.click(); $('sCar').textContent = 'Imagem salva. Se não achar, segure o dedo nela e salve.'; }
+async function enviarCartao(){
+  if(!podeEnviar()) return baixarCartao();
+  try{ await navigator.share({ files:[arquivo], text:textoDesafio() }); }catch(e){ if(e.name!=='AbortError') baixarCartao(); }
+}
+async function enviarDesafio(){
+  const text = textoDesafio(), zap = () => open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');
+  if(!noToque || !navigator.share) return zap();
+  try{ await navigator.share({ text }); }catch(e){ if(e.name!=='AbortError') zap(); }
+}
+
+/* ---------- Contagem de acessos e tempo de jogo (aba NÚMEROS da planilha) ---------- */
+const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
+function registrar(tipo){
+  const d = { acao:'registro', tipo, id:hex(6), aparelho, instagram:arroba };
+  if(tipo==='partida'){
+    if(!partida || partida.seg<2 || partida.seg-partida.enviado<2) return;
+    partida.enviado = partida.seg; Object.assign(d,{ id:partida.id, segundos:Math.round(partida.seg), personagem:j.id, onda, pontos, treino:!!treino });
+  }
+  if(!URL_RANKING) return;
+  const corpo = JSON.stringify(d);
+  try{ if(!navigator.sendBeacon?.(URL_RANKING,corpo)) fetch(URL_RANKING,{ method:'POST', body:corpo, keepalive:true, mode:'no-cors' }).catch(()=>{}); }catch{}
+}
+
 function perderVida(){
+  if(j.chapeu){                                              // o chapéu leva o tiro no lugar
+    j.chapeu = false; j.inv = 1.4; balasInimigas = balasInimigas.filter(b=>!perto(b,j,40,40)); tremor = .15;
+    particulas(j.x,j.y-12,['#ffd23c','#d8981c','#9c2018'],16); efeitos.push({ x:limitar(j.x,50,L-50), y:j.y-16, vx:0, vy:-18, t:1, txt:'O CHAPÉU SALVOU!' }); bipe(700,250,.25,'triangle',.08); return;
+  }
+  j.inteiro = false;
   j.vidas--; j.inv=JOGADOR.invencivel; enfezado=0; sequencia=0; tremor=.3; balasInimigas=[];
   particulas(j.x,j.y,CORES_POEIRA[j.id],26); SOM.dano();
   if(j.vidas>0) return;
-  estado='fim'; tempoFim=0; opcaoFim=0; visita=null; moedas=[]; bateuRecorde = pontos>recorde; SOM.fim();
+  estado='fim'; tempoFim=0; opcaoFim=0; visita=null; moedas=[]; itens=[]; trator=null; bateuRecorde = !treino && pontos>recorde; SOM.fim();
   if(bateuRecorde){ recorde=pontos; try{ localStorage.setItem('talao-recorde',recorde); }catch{} }
-  enviarResultado({ pontos, onda:Math.min(300,onda), acertos, personagem:j.id });
+  if(!treino) enviarResultado({ pontos, onda:Math.min(300,onda), acertos, personagem:j.id, fim:Date.now() });
+  registrar('partida');
   aviso.textContent = `Fim de jogo. ${pontos} pontos, onda ${onda}.`;
 }
 
@@ -936,7 +1241,7 @@ function atualizarInimigos(dt){
 /* ---------- Chefões ---------- */
 function chamarChefe(){
   const c = ciclo(), k = CICLO.pragas.indexOf(posCiclo()), id = ordemPragas[k%ordemPragas.length];
-  const fator = Math.min(CHEFES.vidaMaxFator,1+c*CHEFES.vidaPorCiclo), vida = Math.round(CHEFES.vida[id]*fator);
+  const fator = Math.min(CHEFES.vidaMaxFator,1+c*CHEFES.vidaPorCiclo)*(fimDeFase()?FASES.vidaChefe:1), vida = Math.round(CHEFES.vida[id]*fator);
   chefe = { id, n:c*2, vida, total:vida, x:L/2, y:-40, t:0, tTiro:2, tCria:3.5, tBote:CHEFES.bote, modo:'paira', pisca:0, ataques:0, furia:false, morrendo:0, partes:[], manchas:[], raizes:[], teias:[] };
   tema = TEMAS[id]||null;
   // "r" é o raio de acerto. A lagarta tem cabeça e 8 gomos; a mosca-branca é um enxame; as outras são um corpo só.
@@ -951,7 +1256,7 @@ function chamarChefe(){
   if(id==='bicudo') chefe.tBote = 2.2;
   if(id==='nematoide'){ chefe.modo='terra'; chefe.y=110; chefe.tBote=1.6; chefe.tCria=4; }
   if(id==='cigarrinha') chefe.tBote = 1;
-  espera = CHEFES.aviso; SOM.alerta();
+  j.inteiro = true; espera = CHEFES.aviso; SOM.alerta();
   aviso.textContent = 'Perigo! '+NOMES_CHEFES[id];
 }
 // Mosca-branca: cada uma se divide em duas menores quando cai (tam 3, 2, 1)
@@ -977,11 +1282,11 @@ function ferirChefe(dano,b,parte){
   if(!chefe.furia && chefe.vida<=chefe.total*CHEFES.furia){ chefe.furia=true; tremor=.4; SOM.rugido(); }
   if(chefe.vida>0) return;
   const ganho = PONTOS[chefe.id]*multiplicador();
-  pontos += ganho; acertos++; sequencia++;
+  pontos += ganho; acertos++; sequencia++; evento('praga'); if(j.inteiro) evento('limpa'); evento('pontos',treino?0:pontos);
   chefe.morrendo = 2; chefe.ganho = ganho; tremor = .8; balasInimigas = []; SOM.rugido();
   for(const e of inimigos) particulas(e.x,e.y,CORES_POEIRA[e.id]);
   inimigos = [];
-  j.vidas = Math.max(j.vidas, Math.min(JOGADOR.vidas, j.vidas+CHEFES.vidaDevolvida));
+  j.vidas = Math.max(j.vidas, Math.min(vidasMax(), j.vidas+CHEFES.vidaDevolvida));
 }
 
 function tiroChefe(tipo,x,y,ang,vel,extra={}){   // ang 0 = para baixo
@@ -1095,7 +1400,7 @@ function atualizarChefe(dt){
     c.morrendo -= dt;
     const p = aleatorio(c.partes)||c;
     if(Math.random()<dt*14){ particulas(p.x+(Math.random()-.5)*30,p.y+(Math.random()-.5)*30,CORES_POEIRA[c.id],16); bipe(200,50,.15,'sawtooth',.05); }
-    if(c.morrendo<=0){ chefe=null; SOM.vitoria(); }
+    if(c.morrendo<=0){ chefe=null; SOM.vitoria(); if(fimDeFase()) vencerFase(); }
     return;
   }
   const ritmo = (c.furia?CHEFES.ritmoFuria:1)*(onda<10?CHEFES.ritmoEstreia:1), vel = CHEFES.velTiro+Math.min(40,c.n*8);
@@ -1163,7 +1468,7 @@ function atualizar(dt){
   chuva = limitar(chuva+(molhado?dt/1.5:-dt/1.5),0,1);
   raio = Math.max(0,raio-dt);
   if((treva===1 || chuva===1) && (proximoRaio-=dt)<=0){ raio=.2; proximoRaio=4+Math.random()*5; bipe(70,30,.9,'sawtooth',.05,.25); }
-  if(estado==='menu') return;
+  if(estado==='menu'){ cenario = 1; return; }
   for(const p of efeitos){ p.t-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; }
   efeitos = efeitos.filter(p=>p.t>0);
   tremor = Math.max(0,tremor-dt);
@@ -1172,21 +1477,29 @@ function atualizar(dt){
   // Jogador
   const dir = (tecla.dir?1:0)-(tecla.esq?1:0), antes = j.x;
   enfezado = Math.max(0,enfezado-dt);
-  const passo = JOGADOR.velocidade*(enfezado?CHEFES.lentidao:1)*dt;
+  const passo = JOGADOR.velocidade*(PERSONAGENS[j.id].rapido||1)*(enfezado?CHEFES.lentidao:1)*dt;
   j.x += dir*passo;
   if(arrasto) j.x += limitar(arrasto.alvo-j.x,-passo*1.6,passo*1.6);
   j.x = limitar(j.x,12,L-12); j.andando = Math.abs(j.x-antes)>.05;
   j.inv-=dt; j.recarga-=dt;
+  if(festa && (festa.t-=dt)<=0) festa = null;
+  if(treva===1 && fimDeFase()) cenario = fase()%FASES.nomes.length;      // muda a paisagem enquanto está escuro
+  if(j.id==='piloto'){                                       // o drone procura o alvo mais próximo, sem se afastar muito
+    const alvos = (chefe?chefe.partes:inimigos).filter(e=>e.y>14), a = espera>0||!alvos.length ? j.x+26 : alvos.reduce((m,e)=>Math.abs(e.x-j.x)<Math.abs(m.x-j.x)?e:m).x;
+    j.droneX += limitar(limitar(a,Math.max(12,j.x-75),Math.min(L-12,j.x+75))-j.droneX,-170*dt,170*dt);
+  }
   if((tecla.tiro||arrasto) && j.recarga<=0) atirar();
 
   // Ondas
   if(espera>0) espera-=dt; else if(chefe) atualizarChefe(dt); else atualizarInimigos(dt);
 
-  atualizarMoedas(dt);
+  atualizarMoedas(dt); atualizarItens(dt);
+  if(desafio && !treino && !venceuDesafio && pontos>desafio.meta){ venceuDesafio = true; efeitos.push({ x:L/2, y:130, vx:0, vy:-5, t:2.4, txt:'DESAFIO VENCIDO!' }); SOM.vitoria(); }
 
   // Tiros do jogador contra inimigos
   for(const b of balas){
     moverBala(b,dt);
+    if(b.apaga>b.t) balasInimigas = balasInimigas.filter(i=>{ if(!perto(b,i,14,12)) return true; particulas(i.x,i.y,['#fff','#ffe27a'],4); return false; });
     for(const e of inimigos){
       if(e.morto || b.fim || b.atingidos.includes(e) || e.y<12 || !perto(b,e,b.grande?14:11,13)) continue;
       acertar(e,b.dano); b.atingidos.push(e);
@@ -1197,7 +1510,7 @@ function atualizar(dt){
       const p = chefe.partes.find(p=>p.y>14 && Math.hypot(b.x-p.x,b.y-p.y)<p.r+3);
       if(p){
         b.fim = true;
-        if(exposto(chefe)) ferirChefe(b.dano+(b.fura>0?1:0),b,p);              // tiro que atravessa causa dano extra
+        if(exposto(chefe)) ferirChefe((b.dano+(b.fura>0?1:0))*(b.praga||1),b,p);              // tiro que atravessa causa dano extra
         else { efeitos.push({x:b.x,y:b.y,vx:(Math.random()-.5)*120,vy:60,t:.25,cor:'#fff',r:2}); bipe(1400,1100,.04,'square',.015); }   // bateu na blindagem
       }
     }
@@ -1209,15 +1522,16 @@ function atualizar(dt){
   for(const b of balasInimigas) moverBala(b,dt);
   balasInimigas = balasInimigas.filter(b=>b.y<A+10);
   if(j.inv<=0){
-    const corpo = inimigos.find(e=>perto(e,j,12,15));
+    const m = PERSONAGENS[j.id].corpo||1;
+    const corpo = inimigos.find(e=>perto(e,j,12*m,15*m));
     if(corpo) acertar(corpo,9);
     inimigos = inimigos.filter(e=>!e.morto);
-    const esbarrou = chefe && !chefe.morrendo && perigoso(chefe) && chefe.partes.some(p=>Math.hypot(p.x-j.x,p.y-j.y)<p.r+6);
+    const esbarrou = chefe && !chefe.morrendo && perigoso(chefe) && chefe.partes.some(p=>Math.hypot(p.x-j.x,p.y-j.y)<p.r+6*m);
     const furou = chefe && !chefe.morrendo && chefe.raizes.some(q=>q.t<=0 && Math.abs(q.x-j.x)<13);
-    const seiva = balasInimigas.find(b=>b.tipo==='seiva' && perto(b,j,8,10));
+    const seiva = balasInimigas.find(b=>b.tipo==='seiva' && perto(b,j,8*m,10*m));
     if(seiva){ balasInimigas.splice(balasInimigas.indexOf(seiva),1); enfezado=CHEFES.enfezado; efeitos.push({x:j.x,y:j.y-8,vx:0,vy:-20,t:1,txt:'ENFEZADO!'}); bipe(400,120,.35,'triangle',.08); }
-    if(balasInimigas.some(b=>b.tipo==='negado' && perto(b,j,8,10))) efeitos.push({ x:j.x, y:j.y-14, vx:0, vy:-16, t:1.2, txt:'PEDIDO NEGADO!' });
-    if(corpo || esbarrou || furou || balasInimigas.some(b=>b.tipo!=='seiva' && perto(b,j,8,10))) perderVida();
+    if(balasInimigas.some(b=>b.tipo==='negado' && perto(b,j,8*m,10*m))) efeitos.push({ x:j.x, y:j.y-14, vx:0, vy:-16, t:1.2, txt:'PEDIDO NEGADO!' });
+    if(corpo || esbarrou || furou || balasInimigas.some(b=>b.tipo!=='seiva' && perto(b,j,8*m,10*m))) perderVida();
   }
   if(estado==='jogo' && !inimigos.length && !chefe) grupo?.resta ? chamarReforco() : proximaOnda();
 }
@@ -1228,8 +1542,13 @@ const GUIA = {
   rtv:      ['Joga dois talões de pedidos lado a lado.','Mira direto em você.'],
   rc:       ['Joga um talão por vez, em ritmo acelerado.','Atira mais rápido e é quem mais mergulha para cima de você.'],
   atv:      ['Joga bandeirinhas em zigue-zague, que atravessam um rival.','As bandeirinhas caem balançando.'],
-  credito:  ['Joga um pedido negado bem grande, que barra até dois de uma vez.','Manda pedidos negados na diagonal.'],
-  gerente:  ['Joga moedas em sequência, e os rivais às vezes soltam moedas ao cair.',''],
+  estagiario:['Joga o que tiver na mão: prancheta, boné, café. De vez em quando sai uma marmita fortíssima.',''],
+  agronoma: ['Joga receituários certeiros, com dano dobrado nas pragas.',''],
+  caramelo: ['Corre mais, é difícil de acertar e o latido apaga os tiros que estão por perto.',''],
+  piloto:   ['O drone voa ao lado, procura o alvo mais próximo e atira junto.',''],
+  esposa:   ['Joga três espigas de ouro por vez e começa com 4 vidas.',''],
+  credito:  ['Joga um pedido negado bem grande, que barra até dois rivais e ainda some com os tiros deles.','Manda pedidos negados na diagonal.'],
+  gerente:  ['Joga moedas em dobro, e os rivais soltam dinheiro ao cair.',''],
 };
 const GUIA_PRAGAS = {
   lagarta:    ['cabeca','Serpenteia pela lavoura, cospe gosma e solta lagartinhas.','Atire sem parar, em qualquer parte do corpo.'],
@@ -1254,7 +1573,7 @@ function mostrarGuia(pragas){
   for(const [id,ativo] of [['bPers',!pragas],['bPrag',pragas]]){ $(id).dataset.cor = ativo?'#2a160e':''; $(id).setAttribute('aria-pressed',ativo); rotular($(id),$(id).dataset.txt); }
   $('guia').replaceChildren(...(pragas
     ? CHEFES.grupos.flatMap((g,n)=>g.map(id=>{ const [arte,faz,dica] = GUIA_PRAGAS[id], a = CHEFE_SPR[arte]; return ficha((a[0]||a).normal, capital(NOMES_CHEFES[id]), [`${['Fácil','Média','Difícil'][n]}. Vale ${PONTOS[id].toLocaleString('pt-BR')} pontos.`,faz], 'Dica: '+dica, true); }))
-    : ORDEM.map(id=>{ const p = PERSONAGENS[id], [joga,rival] = GUIA[id]; return ficha(SPR[id].parado, id==='rtv'||id==='rc'||id==='atv' ? `${p.curto} (${capital(p.nome)})` : capital(p.nome), ['Com você: '+joga, rival?'Como rival: '+rival:''], id==='gerente'?'É do bem: nunca ataca e passa jogando moedas para você.':'', false); })));
+    : ORDEM.map(id=>{ const p = PERSONAGENS[id], [joga,rival] = GUIA[id]; return ficha(liberado(id)?SPR[id].parado:SPR[id].sombra, id==='estagiario' ? 'Estagiário' : id==='rtv'||id==='rc'||id==='atv' ? `${p.curto} (${capital(p.nome)})` : capital(p.nome), [capital(NIVEIS[p.nivel][0])+'. '+(!p.fase?'Já começa livre.':liberado(id)?'Liberado!':`Vença a fase ${p.fase} para liberar.`),'Com você: '+joga, rival?'Como rival: '+rival:''], id==='gerente'?'É do bem: nunca ataca e passa jogando moedas para você.':'', false); })));
   $('guia').scrollTop = 0;
 }
 function abrirPainel(id){ fecharPaineis(); $(id).hidden = false; $(id).querySelector('.rolar').scrollTop = 0; $(id).querySelector('.voltar').focus({preventScroll:true}); }
@@ -1265,8 +1584,9 @@ let querParar = false;
 function pedirParar(){
   if(estado!=='jogo' && estado!=='pausa') return;
   if(!querParar){ if(estado==='jogo') alternarPausa(); querParar = true; rotular($('bParar'),'PARAR MESMO?'); return; }
-  if(pontos>recorde){ recorde = pontos; guardar('talao-recorde',recorde); }
-  enviarResultado({ pontos, onda:Math.min(300,onda), acertos, personagem:j.id });     // os pontos feitos até aqui valem para o ranking
+  if(!treino && pontos>recorde){ recorde = pontos; guardar('talao-recorde',recorde); }
+  registrar('partida');
+  if(!treino) enviarResultado({ pontos, onda:Math.min(300,onda), acertos, personagem:j.id, fim:Date.now() });     // os pontos feitos até aqui valem para o ranking
   estado = 'menu'; chefe = null; soltarTudo(); tela.focus({preventScroll:true}); aviso.textContent = 'Partida encerrada. Menu principal.';
 }
 function atualizarParar(){
@@ -1326,6 +1646,10 @@ const guardar = (k,v) => { try{ v==null ? localStorage.removeItem(k) : localStor
 const ler = k => { try{ return localStorage.getItem(k)||''; }catch{ return ''; } };
 let arroba = ler('morcegagem-arroba'), chave = ler('morcegagem-chave');   // a chave permite apagar o @ só neste aparelho
 if(!chave){ chave = [...crypto.getRandomValues(new Uint8Array(12))].map(n=>n.toString(16).padStart(2,'0')).join(''); guardar('morcegagem-chave',chave); }
+const aparelho = ler('morcegagem-aparelho')||hex(6); guardar('morcegagem-aparelho',aparelho);    // número sorteado, só para contar as partidas
+try{ missao = JSON.parse(ler('morcegagem-missao'))||{}; }catch{}
+let faseVencida = +ler('morcegagem-fase')||0;                             // maior fase já vencida neste aparelho
+escolhido = Math.max(0,ORDEM.indexOf(ler('morcegagem-personagem'))); if(!ler('morcegagem-personagem')||!liberado(ORDEM[escolhido])) escolhido = ORDEM.indexOf('produtor');
 let ultimo = null;                       // último ranking recebido: aparece na hora enquanto o novo carrega
 let pendente = null, perguntou = false, posicao = 0, envio = '', aoEntrar = null;    // envio: '' | indo | ok | falhou
 try{ pendente = JSON.parse(ler('morcegagem-pendente')||'null'); }catch{}
@@ -1345,6 +1669,7 @@ async function servidor(dados){
 }
 /** Guarda o resultado e tenta enviar; sem internet ou sem @, ele espera a próxima chance. */
 async function enviarResultado(res){
+  if(TESTE) return;
   if(res && res.pontos>0 && (!pendente || res.pontos>pendente.pontos)) pendente = res;
   guardar('morcegagem-pendente',pendente && JSON.stringify(pendente));
   if(!arroba || !pendente || envio==='indo') return;
@@ -1367,7 +1692,9 @@ function abrirCadastro(depois, semRank='JOGAR SEM RANKING'){
   fecharPaineis(); aoEntrar = depois; $('arroba').value = arroba; $('eCad').textContent = ''; rotular($('bSemRank'),semRank);
   $('pCadastro').hidden = false; $('arroba').focus();
 }
-function querJogar(){                                        // pergunta o @ uma vez; quem não quiser joga igual
+function querJogar(){
+  if(!liberado(ORDEM[escolhido])){ fila.nega = relogio+.35; bipe(220,110,.2,'square',.05); aviso.textContent = 'Bloqueado. Vença a fase '+PERSONAGENS[ORDEM[escolhido]].fase; return; }
+                                        // pergunta o @ uma vez; quem não quiser joga igual
   if(arroba || perguntou || !URL_RANKING) return iniciarPartida();
   perguntou = true; abrirCadastro(iniciarPartida);
 }
@@ -1375,17 +1702,24 @@ async function abrirRanking(){
   if(estado==='fim' && !arroba && URL_RANKING && !perguntouFim){ perguntouFim = true; return abrirCadastro(abrirRanking,'SÓ VER O RANKING'); }
   fecharPaineis(); $('pRanking').hidden = false; $('lista').replaceChildren(); $('sRank').textContent = 'Carregando...'; $('bFechar').focus();
   rotular($('bMeu'),arroba?'TROCAR @':'ENTRAR COM MEU @'); $('bApagar').hidden = !arroba; rotular($('bApagar'),'APAGAR MEU @'); $('bApagar').dataset.certeza = '';
-  if(ultimo) mostrarRanking(ultimo);
+  trocarAba(abaHoje);
   try{
     if(arroba && pendente && envio!=='indo' && await enviarResultado()) return;
     mostrarRanking(await servidor());
   }catch{ if(!ultimo) $('sRank').textContent = URL_RANKING ? 'Não consegui carregar o ranking. Confira a internet e tente de novo.' : 'O ranking ainda não está ligado.'; }
 }
 let perguntouFim = false;
+let abaHoje = true;
+function trocarAba(hoje){
+  abaHoje = hoje;
+  for(const [id,ativa] of [['bHoje',hoje],['bGeral',!hoje]]){ $(id).classList.toggle('ok',ativa); $(id).dataset.cor = ativa?'#2a160e':''; $(id).setAttribute('aria-pressed',ativa); rotular($(id),$(id).dataset.txt); }
+  if(ultimo) mostrarRanking(ultimo);
+}
 function mostrarRanking(r){
   if(!r.ok) throw new Error(r.erro);
-  ultimo = r; posicao = r.posicao;
-  $('sRank').textContent = !r.total ? 'Ninguém pontuou ainda. Seja o primeiro!' : r.posicao ? `Você está em ${r.posicao}º de ${r.total}.` : `${r.total} ${r.total===1?'jogador':'jogadores'} no ranking.`;
+  ultimo = r; posicao = r.posicao; const hoje = abaHoje && r.dia;
+  if(hoje) r = r.dia;
+  $('sRank').textContent = !r.total ? `Ninguém pontuou ${hoje?'hoje ':''}ainda. Seja o primeiro!` : (r.posicao ? `Você está em ${r.posicao}º de ${r.total}` : `${r.total} ${r.total===1?'jogador':'jogadores'}`)+(hoje?' hoje. Recomeça à meia-noite.':' no ranking geral.');
   const item = (x,pos)=>{
     const li = document.createElement('li'), n = document.createElement('span'), quem = document.createElement('span'), b = document.createElement('b'), d = document.createElement('small'), p = document.createElement('span');
     n.textContent = pos+'º'; b.textContent = '@'+x.nome; d.textContent = `${PERSONAGENS[x.personagem]?.curto||''}, onda ${x.onda}`; p.textContent = x.pontos.toLocaleString('pt-BR');
@@ -1580,38 +1914,53 @@ function botao(r,txt,ativo){
 }
 
 // Áreas tocáveis
-const CARTAS = ORDEM.map((_,i)=>({x:7+(i%3)*76,y:50+Math.floor(i/3)*84,w:74,h:80}));
-const B_JOGAR = {x:10,y:274,w:134,h:27}, B_RANK = {x:150,y:274,w:80,h:27}, B_COMO = {x:10,y:306,w:107,h:27}, B_GUIA = {x:123,y:306,w:107,h:27};
-const B_FIM = [0,1,2,3].map(i=>({x:30,y:211+i*28,w:180,h:25}));
+const VITRINE = {x:0,y:30,w:L,h:238}, PASSO = 94;      // área que rola para o lado e distância entre os personagens
+const B_ANTES = {x:4,y:176,w:40,h:22}, B_DEPOIS = {x:L-44,y:176,w:40,h:22};
+const B_JOGAR = {x:10,y:271,w:134,h:24}, B_RANK = {x:150,y:271,w:80,h:24}, B_MISSAO = {x:10,y:298,w:107,h:22}, B_TREINO = {x:123,y:298,w:107,h:22}, B_COMO = {x:10,y:323,w:107,h:22}, B_GUIA = {x:123,y:323,w:107,h:22};
+const B_FIM = [0,1,2,3,4].map(i=>({x:30,y:208+i*24,w:180,h:22}));
 
 function desenharMenu(){
   ctx.fillStyle='rgba(14,24,10,.35)'; ctx.fillRect(0,0,L,A);
   texto('MORCEGAGEM GAME',L/2,12,{esc:2,alinha:.5,cor:'#ffd23c',sombra:'#8f1d16'});
-  texto('ESCOLHA SEU PERSONAGEM',L/2,36,{alinha:.5});
-  ORDEM.forEach((id,i)=>{
-    const c=CARTAS[i], sel=i===escolhido, p=PERSONAGENS[id];
-    painel(c.x,c.y,c.w,c.h,sel?'#a8512f':'#33502a',sel?'#ffd23c':'#1b2c16');
-    centro(sel?SPR[id].quadros[Math.floor(relogio*5)&1]:SPR[id].parado,c.x+29,c.y+35,3);
-    // a arma sobe ao lado do personagem escolhido
-    p.icones.forEach((t,k)=>{
-      const x=c.x+63, meio = 22/p.icones.length*(k+.5)*2, sobe = sel&&!semMovimento ? (relogio*40+k*22)%44 : meio;
-      centro(TIRO[t],x,c.y+54-sobe,1.2);
-    });
-    texto(p.curto,c.x+c.w/2,c.y+c.h-11,{alinha:.5,cor:sel?'#ffd23c':'#fff'});
+  texto('ESCOLHA SEU PERSONAGEM',L/2,32,{alinha:.5});
+  // a fila desliza até o escolhido; com o dedo na tela, ela acompanha o dedo
+  const agora = performance.now(), dt = Math.min(.05,(agora-fila.antes)/1000); fila.antes = agora;
+  if(!puxada) fila.pos = semMovimento || Math.abs(fila.alvo-fila.pos)<.004 ? fila.alvo : fila.pos+(fila.alvo-fila.pos)*(1-Math.exp(-14*dt));
+  const n = ORDEM.length, meio = Math.round(fila.pos), p = PERSONAGENS[ORDEM[escolhido]], livre = liberado(ORDEM[escolhido]), [nivelNome,corNivel,fundoNivel] = NIVEIS[p.nivel];
+  painel(50,44,140,130,fundoNivel,livre?'#ffd23c':'#8b95a3');
+  const nega = fila.nega>relogio && !semMovimento ? Math.sin(relogio*70)*3 : 0;
+  for(const k of [-2,2,-1,1,0]){                                   // os vizinhos primeiro, o do meio por cima
+    const i = meio+k, d = i-fila.pos, perto = Math.max(0,1-Math.abs(d)), id = ORDEM[(i%n+n)%n];
+    if(Math.abs(d)>1.7) continue;
+    ctx.globalAlpha = .5+.5*perto;
+    centro(!liberado(id)?SPR[id].sombra:k===0?SPR[id].quadros[Math.floor(relogio*5)&1]:SPR[id].parado,L/2+d*PASSO-(liberado(id)?8*perto:0)+(k?0:nega),112,2.6+2.4*perto);
+  }
+  ctx.globalAlpha = 1;
+  texto(nivelNome,55,49,{cor:corNivel});
+  if(!livre && Math.abs(fila.alvo-fila.pos)<.15) centro(TIRO.cadeado,L/2+nega,118,4);
+  if(livre && Math.abs(fila.alvo-fila.pos)<.15) p.icones.forEach((t,k)=>{   // a arma sobe ao lado do personagem
+    const q = p.icones.length, y = semMovimento ? 109+(k-(q-1)/2)*40 : 162-(relogio*50+k*94/q)%94;
+    centro(TIRO[t],L/2+53,y,1.8);
   });
-  const p = PERSONAGENS[ORDEM[escolhido]];
-  painel(10,218,220,51);
-  texto(p.nome,L/2,225,{alinha:.5,cor:'#ffd23c'});
-  texto(p.arma[0],L/2,240,{alinha:.5}); texto(p.arma[1],L/2,253,{alinha:.5});
-  botao(B_JOGAR,'JOGAR',true); botao(B_RANK,'RANKING',false); botao(B_COMO,'COMO JOGAR',false); botao(B_GUIA,'QUEM É QUEM',false);
-  texto(arroba?'@'+arroba.toUpperCase():recorde?'RECORDE: '+recorde:noToque?'ARRASTE O DEDO PARA JOGAR':'SETAS OU A/D MOVEM, ESPAÇO ATIRA',L/2,343,{alinha:.5});
+  // setas e bolinhas
+  for(const [r,l] of [[B_ANTES,-1],[B_DEPOIS,1]]){
+    painel(r.x,r.y,r.w,r.h,'#6a2c19','#2a160e'); ctx.fillStyle = '#fff';
+    for(let k=0;k<6;k++) ctx.fillRect(r.x+r.w/2+(l>0?3-k:k-4),r.y+r.h/2-k,1,k*2||1);
+  }
+  ORDEM.forEach((_,i)=>{ const sel = i===escolhido, x = Math.round(L/2+(i-(n-1)/2)*12); ctx.fillStyle = '#1b2c16'; ctx.fillRect(x-4,183,8,8); ctx.fillStyle = sel?'#ffd23c':liberado(ORDEM[i])?'#8fb57a':'#46503f'; ctx.fillRect(x-(sel?3:2),sel?184:185,sel?6:4,sel?6:4); });
+  painel(10,202,220,66);
+  texto(p.curto,L/2,210,{esc:2,alinha:.5,cor:livre?'#ffd23c':'#b9b2a6'});
+  texto(p.nome,L/2,228,{alinha:.5,cor:corNivel});
+  texto(p.arma[0],L/2,241,{alinha:.5}); texto(p.arma[1],L/2,253,{alinha:.5});
+  botao(B_JOGAR,livre?'JOGAR':'VENÇA A FASE '+p.fase,livre); botao(B_RANK,'RANKING',false); botao(B_COMO,'COMO JOGAR',false); botao(B_MISSAO,missaoHoje().feita?'MISSÃO: FEITA!':'MISSÃO DO DIA',false); botao(B_TREINO,'TREINAR FASE',false); botao(B_GUIA,'QUEM É QUEM',false);
+  texto(TESTE&&!livre?'TESTE: TOQUE NA SOMBRA PARA LIBERAR':desafio?`DESAFIO: PASSE ${desafio.meta} DE ${deQuem()}`:arroba?'@'+arroba.toUpperCase():recorde?'RECORDE: '+recorde:noToque?'ARRASTE O DEDO PARA JOGAR':'SETAS OU A/D MOVEM, ESPAÇO ATIRA',L/2,349,{alinha:.5});
 }
 
 function desenharPlacar(){
   ctx.fillStyle='#2a160e'; ctx.fillRect(0,0,L,18); ctx.fillStyle='#f2c230'; ctx.fillRect(0,18,L,1);
   texto(String(pontos).padStart(6,'0'),6,6,{cor:'#ffd23c'});
   texto('X'+multiplicador(),50,6,{cor:multiplicador()>1?'#8ee85a':'#c9a98e'});
-  texto('ONDA '+onda,L/2,6,{alinha:.5});
+  texto(`F${fase()} ONDA ${onda}`,L/2-4,6,{alinha:.5});
   for(let i=0;i<j.vidas;i++) ctx.drawImage(SPR[j.id].parado,0,0,18,12,L-22-i*20,4,18,12);   // rostos = vidas
 }
 
@@ -1624,6 +1973,11 @@ function desenharJogo(){
   for(const b of balas) desenharBala(b,TIRO);
   for(const m of moedas){ const l=Math.abs(Math.cos(m.t*6))*.8+.25; ctx.save(); ctx.translate(m.x,m.y); ctx.scale(l*1.35,1.35); centro(MOEDA,0,0); ctx.restore(); }
   if(j.vidas>0 && (j.inv<=0 || Math.floor(relogio*12)%2)) pessoa(j.id,j.x,j.y,{anda:j.andando});
+  if(j.id==='piloto' && j.vidas>0) centro(TIRO.drone,j.droneX,j.y-26+(semMovimento?0:Math.sin(relogio*6)*1.5),1.1);
+  if(j.vidas>0 && j.chapeu){ centro(ITEM.chapeu,j.x,j.y-15+(semMovimento?0:Math.sin(relogio*4)),1); }
+  if(j.vidas>0 && j.cafe>0) for(let i=0;i<3;i++){ ctx.fillStyle='rgba(255,255,255,.75)'; ctx.fillRect(j.x-8+i*8+Math.sin(relogio*6+i)*2,j.y-10-(relogio*22+i*7)%16,2,3); }
+  for(const i of itens) if(i.y<A-60 || Math.floor(i.t*8)%2 || semMovimento) centro(ITEM[i.id],i.x,i.y+Math.sin(i.t*5)*2,1.5);
+  if(trator){ ctx.fillStyle='#8c3f25'; ctx.fillRect(0,trator.y+6,L,30); ctx.fillStyle='#2a160e'; ctx.fillRect(0,trator.y-2,L,9); ctx.fillStyle='#e03a2c'; ctx.fillRect(0,trator.y-1,L,6); ctx.fillStyle='#ffe27a'; for(let x=(relogio*90)%12-12;x<L;x+=12) ctx.fillRect(x,trator.y-1,5,3); centro(ITEM.trator,L/2,trator.y+20,3); }
   if(enfezado>0 && j.vidas>0) for(let i=0;i<4;i++){ ctx.fillStyle=i%2?'#c040ff':'#e8d44a'; ctx.fillRect(j.x-10+i*6,j.y-12+(relogio*26+i*7)%22,2,2); }
   desenharFumagina();
   for(const b of balasInimigas) desenharBala(b,TIRO_INIMIGO);
@@ -1631,7 +1985,9 @@ function desenharJogo(){
   for(const p of efeitos) if(p.txt) texto(p.txt,p.x,p.y-10,{alinha:.5,cor:'#ffe27a'}); else { ctx.fillStyle=p.cor; ctx.fillRect(p.x,p.y,p.r,p.r); }
   ctx.restore();
   desenharPlacar();
+  if(!chefe){ if(treino) texto('TREINO',6,22,{cor:'#a8dcff'}); if(desafio && !treino) texto(venceuDesafio?'META BATIDA!':'META '+desafio.meta,L-6,22,{alinha:1,cor:venceuDesafio?'#8ee85a':'#ffe27a'}); }
   if(chefe && espera<=0 && !chefe.morrendo) barraChefe();
+  if(estado==='jogo' && festa) return desenharFesta();
   if(estado==='jogo' && chefe?.morrendo){
     texto('PRAGA CONTROLADA!',L/2,200,{esc:2,alinha:.5,cor:'#8ee85a'});
     texto('+'+chefe.ganho,L/2,224,{esc:2,alinha:.5,cor:'#ffd23c'});
@@ -1639,13 +1995,27 @@ function desenharJogo(){
     if(Math.floor(relogio*4)%2 || semMovimento) texto('PERIGO!',L/2,140,{esc:4,alinha:.5,cor:'#ff3a2a',sombra:'#12060c'});
     texto(NOMES_CHEFES[chefe.id],L/2,184,{esc:NOMES_CHEFES[chefe.id].length>18?1.8:2,alinha:.5,cor:'#ffd23c',sombra:'#12060c'});
     texto(DICAS_CHEFES[chefe.id],L/2,208,{alinha:.5});
+    if(fimDeFase()) texto('CHEFÃO DA FASE '+fase(),L/2,122,{alinha:.5,cor:'#ffe27a',sombra:'#12060c'});
   }else if(estado==='jogo' && espera>0){
+    if(onda%FASES.ondas===1){ texto('FASE '+fase(),L/2,104,{esc:2,alinha:.5}); texto(nomeFase(fase()),L/2,126,{esc:2,alinha:.5,cor:'#8ee85a'}); }
     texto('ONDA '+onda,L/2,150,{esc:3,alinha:.5,cor:'#ffd23c',sombra:'#8f1d16'});
     texto(grupo.daOnda+' INIMIGOS NO TALHÃO',L/2,184,{alinha:.5});
-    const falta = ondasAtePraga();
+    const falta = ondasAtePraga(), quem = (onda+falta)%FASES.ondas ? 'PRAGA' : 'CHEFÃO DA FASE';
     if(chovendo()) texto(posCiclo()===1?'CHUVA BOA! RESPIRE UM POUCO':'A CHUVA CONTINUA',L/2,202,{alinha:.5,cor:'#a8dcff'});
-    else texto(falta===1?'PRAGA NA PRÓXIMA ONDA!':'PRAGA EM '+falta+' ONDAS',L/2,202,{alinha:.5,cor:falta===1?'#ff7a5a':'#ffd23c'});
+    else texto(falta===1?quem+' NA PRÓXIMA ONDA!':quem+' EM '+falta+' ONDAS',L/2,202,{alinha:.5,cor:falta===1?'#ff7a5a':'#ffd23c'});
   }
+}
+
+function desenharFesta(){
+  const {n,id} = festa;
+  if(!id){ texto('FASE '+n,L/2,130,{esc:3,alinha:.5,cor:'#ffd23c',sombra:'#8f1d16'}); texto('CONCLUÍDA!',L/2,160,{esc:3,alinha:.5,cor:'#8ee85a'}); return; }
+  const p = PERSONAGENS[id], [nome,cor,fundo] = NIVEIS[p.nivel], pula = semMovimento?0:Math.abs(Math.sin(relogio*5))*5;
+  painel(20,52,200,214,fundo,'#ffd23c');
+  texto(`FASE ${n} CONCLUÍDA!`,L/2,64,{alinha:.5});
+  texto(nome+(p.nivel==='lendario'?' LIBERADA!':' LIBERADO!'),L/2,80,{esc:p.nivel==='lendario'?1.7:2,alinha:.5,cor});
+  if(!semMovimento) for(let i=0;i<12;i++){ const a=i*.5236+relogio*.6; ctx.fillStyle=i%2?'#ffd23c':'#fff'; ctx.fillRect(L/2+Math.cos(a)*76-1,160+Math.sin(a)*54-1,3,3); }
+  centro(SPR[id].quadros[Math.floor(relogio*6)&1],L/2,162-pula,4);
+  texto(p.nome,L/2,222,{alinha:.5,cor:'#ffe27a'}); texto(p.arma[0],L/2,236,{alinha:.5}); texto(p.arma[1],L/2,248,{alinha:.5});
 }
 
 function desenharFim(){
@@ -1655,9 +2025,10 @@ function desenharFim(){
   centro(SPR[j.id].parado,L/2,101,2);
   texto('PONTUAÇÃO FINAL',L/2,134,{alinha:.5});
   texto(String(pontos),L/2,149,{esc:3,alinha:.5});
-  texto(bateuRecorde?'NOVO RECORDE!':'RECORDE: '+recorde,L/2,181,{alinha:.5,cor:bateuRecorde?'#8ee85a':'#e2cc96'});
-  texto(`ONDA ${onda} - ${acertos} ACERTO${acertos===1?'':'S'}`,L/2,196,{alinha:.5,cor:'#e2cc96'});
-  const rotulos = { sobrevida:'SOBREVIDA: VER ANÚNCIO', denovo:'JOGAR DE NOVO', ranking:textoRanking(), trocar:'TROCAR PERSONAGEM' };
+  texto(treino?'TREINO: NÃO VALE RANKING':bateuRecorde?'NOVO RECORDE!':'RECORDE: '+recorde,L/2,181,{alinha:.5,cor:bateuRecorde?'#8ee85a':'#e2cc96'});
+  if(desafio && !treino) texto(pontos>desafio.meta?'VOCÊ PASSOU '+deQuem()+'!':`FALTOU ${desafio.meta-pontos+5} PARA PASSAR`,L/2,194,{alinha:.5,cor:pontos>desafio.meta?'#8ee85a':'#ff9a80'});
+  else texto(`ONDA ${onda} - ${acertos} ACERTO${acertos===1?'':'S'}`,L/2,194,{alinha:.5,cor:'#e2cc96'});
+  const rotulos = { sobrevida:'SOBREVIDA: VER ANÚNCIO', denovo:treino?'TREINAR DE NOVO':'JOGAR DE NOVO', cartao:'COMPARTILHAR E DESAFIAR', ranking:textoRanking(), trocar:'TROCAR PERSONAGEM' };
   opcoesFim().forEach((o,i)=>botao(B_FIM[i],rotulos[o],opcaoFim===i));
 }
 
@@ -1682,19 +2053,22 @@ const tecla = { esq:false, dir:false, tiro:false };
 let arrasto = null;                      // { id, desloc, alvo } enquanto o dedo está na tela
 const MAPA = { ArrowLeft:'esq', KeyA:'esq', ArrowRight:'dir', KeyD:'dir', Space:'tiro' };
 
-function soltarTudo(){ tecla.esq=tecla.dir=tecla.tiro=false; arrasto=null; document.querySelectorAll('#toque .on').forEach(b=>b.classList.remove('on')); }
+function soltarTudo(){ tecla.esq=tecla.dir=tecla.tiro=false; arrasto=puxada=null; document.querySelectorAll('#toque .on').forEach(b=>b.classList.remove('on')); }
 function alternarPausa(){ if(estado==='jogo'){ estado='pausa'; soltarTudo(); } else if(estado==='pausa') estado='jogo'; }
 function rotular(b,txt){
   b.dataset.txt=txt; const c=letreiro(txt,b.dataset.cor||'#fff',b.dataset.cor?'#ffe27a':'#23140e'), v=novoCanvas(c.width,c.height), e=+b.dataset.esc||2;
   v.getContext('2d').drawImage(c,0,0); v.style.width=c.width*e*.75+'px'; b.replaceChildren(v);
 }
 function alternarSom(){ som=!som; rotular(document.getElementById('bSom'),(som?'SOM: SIM':'SOM: NÃO')+(noToque?'':' (M)')); }
-function escolher(i){ escolhido=(i+ORDEM.length)%ORDEM.length; SOM.escolha(); aviso.textContent=PERSONAGENS[ORDEM[escolhido]].nome; }
-const opcoesFim = () => [...(sobrevidas>0?['sobrevida']:[]),'denovo','ranking','trocar'];
+// Fila de personagens do menu: "pos" é onde ela está, "alvo" é onde vai parar
+const fila = { pos:escolhido, alvo:escolhido, antes:0, nega:0 };
+let puxada = null;                       // { id, x, pos, alvo } enquanto o dedo arrasta a fila
+function andarFila(d){ const n=ORDEM.length; fila.alvo+=d; escolhido=(fila.alvo%n+n)%n; SOM.escolha(); aviso.textContent=PERSONAGENS[ORDEM[escolhido]].nome; }
+const opcoesFim = () => [...(sobrevidas>0?['sobrevida']:[]),'denovo',...(pontos>0&&!treino?['cartao']:[]),'ranking','trocar'];
 function confirmarFim(){
   if(tempoFim<.7) return;
   const o = opcoesFim()[opcaoFim];
-  if(o==='sobrevida') abrirAnuncio(); else if(o==='denovo') iniciarPartida(); else if(o==='ranking') abrirRanking(); else { estado='menu'; chefe=null; }
+  if(o==='sobrevida') abrirAnuncio(); else if(o==='denovo') iniciarPartida(treino); else if(o==='cartao') abrirCartao(); else if(o==='ranking') abrirRanking(); else { estado='menu'; chefe=null; }
 }
 
 addEventListener('keydown',ev=>{
@@ -1711,12 +2085,13 @@ addEventListener('keydown',ev=>{
   else if(c==='KeyP'||c==='Escape') alternarPausa();
   else if(estado==='pausa' && ok) alternarPausa();
   else if(estado==='menu'){
-    if(lado==='esq') escolher(escolhido-1);
-    if(lado==='dir') escolher(escolhido+1);
-    if(c==='ArrowUp'||c==='ArrowDown'||c==='KeyW'||c==='KeyS') escolher(escolhido+3);
-    if(/^(Digit|Numpad)[1-6]$/.test(c)) escolher(+c.at(-1)-1);
+    if(lado==='esq'||c==='ArrowUp'||c==='KeyW') andarFila(-1);
+    if(lado==='dir'||c==='ArrowDown'||c==='KeyS') andarFila(1);
+    if(/^(Digit|Numpad)[1-9]$/.test(c) && +c.at(-1)<=ORDEM.length) andarFila(+c.at(-1)-1-escolhido);
     if(c==='KeyR') abrirRanking();
     if(c==='KeyC') abrirComo();
+    if(c==='KeyT') abrirTreino();
+    if(c==='KeyN') abrirMissao();
     if(c==='KeyQ') abrirGuia();
     if(ok){ ev.preventDefault(); querJogar(); }
   }else if(estado==='fim'){
@@ -1734,14 +2109,35 @@ tela.addEventListener('pointerdown',ev=>{
   ev.preventDefault(); tela.focus({preventScroll:true}); ligarAudio();
   const p = ponto(ev);
   if(estado==='menu'){
-    const i = CARTAS.findIndex(c=>dentro(p,c));
-    if(i>=0) escolher(i); else if(dentro(p,B_JOGAR)) depoisDoToque(querJogar); else if(dentro(p,B_RANK)) depoisDoToque(abrirRanking); else if(dentro(p,B_COMO)) depoisDoToque(abrirComo); else if(dentro(p,B_GUIA)) depoisDoToque(abrirGuia);
+    if(dentro(p,VITRINE)){ if(!puxada){ try{ tela.setPointerCapture(ev.pointerId); }catch{} puxada={ id:ev.pointerId, x:p.x, pos:fila.pos, alvo:fila.alvo, mexeu:false }; } }
+    else if(dentro(p,B_JOGAR)) depoisDoToque(querJogar); else if(dentro(p,B_RANK)) depoisDoToque(abrirRanking); else if(dentro(p,B_MISSAO)) depoisDoToque(abrirMissao); else if(dentro(p,B_TREINO)) depoisDoToque(abrirTreino); else if(dentro(p,B_COMO)) depoisDoToque(abrirComo); else if(dentro(p,B_GUIA)) depoisDoToque(abrirGuia);
   }else if(estado==='fim'){
     const i = B_FIM.findIndex(b=>dentro(p,b)), o = opcoesFim()[i];
-    if(o){ opcaoFim=i; o==='ranking'||o==='sobrevida' ? depoisDoToque(confirmarFim) : confirmarFim(); }
+    if(o){ opcaoFim=i; o==='ranking'||o==='sobrevida'||o==='cartao' ? depoisDoToque(confirmarFim) : confirmarFim(); }
   }else if(estado==='pausa') alternarPausa();
   else if(!arrasto){ try{ tela.setPointerCapture(ev.pointerId); }catch{} arrasto={ id:ev.pointerId, desloc:j.x-p.x, alvo:j.x }; }
 });
+// No menu: arrastar rola a fila; um toque na seta ou no vizinho anda um personagem
+tela.addEventListener('pointermove',ev=>{
+  if(puxada?.id!==ev.pointerId) return;
+  const dx = ponto(ev).x-puxada.x; if(Math.abs(dx)>5) puxada.mexeu = true;
+  if(!puxada.mexeu) return;
+  fila.pos = puxada.pos-dx/PASSO; const d = Math.round(fila.pos)-fila.alvo; if(d) andarFila(d);
+});
+for(const t of ['pointerup','pointercancel']) tela.addEventListener(t,ev=>{
+  if(puxada?.id!==ev.pointerId) return;
+  const u = puxada, x = ponto(ev).x, dx = x-u.x; puxada = null;
+  if(t==='pointercancel') return;
+  if(u.mexeu){ if(fila.alvo===u.alvo && Math.abs(dx)>14) andarFila(dx<0?1:-1); }      // puxão curto também troca
+  else if(x<50) andarFila(-1); else if(x>190) andarFila(1);
+  else if(TESTE && ponto(ev).y<176 && !liberado(ORDEM[escolhido])){ extras.add(ORDEM[escolhido]); SOM.vitoria(); }
+});
+let ultimaRoda = 0;
+tela.addEventListener('wheel',ev=>{
+  ev.preventDefault(); const d = Math.abs(ev.deltaX)>Math.abs(ev.deltaY)?ev.deltaX:ev.deltaY;
+  if(estado!=='menu' || Math.abs(d)<4 || ev.timeStamp-ultimaRoda<260) return;
+  ultimaRoda = ev.timeStamp; andarFila(d>0?1:-1);
+},{passive:false});
 tela.addEventListener('pointermove',ev=>{ if(arrasto?.id===ev.pointerId) arrasto.alvo=limitar(ponto(ev).x+arrasto.desloc,12,L-12); });
 for(const t of ['pointerup','pointercancel']) tela.addEventListener(t,ev=>{ if(arrasto?.id===ev.pointerId) arrasto=null; });
 
@@ -1751,7 +2147,7 @@ for(const [id,acao] of [['bEsq','esq'],['bDir','dir'],['bAtirar','tiro']]){
   b.addEventListener('pointerdown',ev=>{
     ev.preventDefault(); ligarAudio(); try{ b.setPointerCapture(ev.pointerId); }catch{}
     b.classList.add('on'); tecla[acao]=true;
-    if(estado==='menu') acao==='tiro' ? depoisDoToque(querJogar) : escolher(escolhido+(acao==='dir'?1:-1));
+    if(estado==='menu') acao==='tiro' ? depoisDoToque(querJogar) : andarFila(acao==='dir'?1:-1);
     else if(estado==='fim') acao==='tiro' ? depoisDoToque(confirmarFim) : (opcaoFim=(opcaoFim+(acao==='dir'?1:opcoesFim().length-1))%opcoesFim().length);
     else if(estado==='pausa') alternarPausa();
   });
@@ -1769,6 +2165,8 @@ $('pCadastro').addEventListener('submit',ev=>{
 });
 $('bSemRank').addEventListener('click',()=>{ fecharPaineis(); aoEntrar?.(); });
 $('bFechar').addEventListener('click',fecharPaineis);
+$('bHoje').addEventListener('click',()=>trocarAba(true)); $('bGeral').addEventListener('click',()=>trocarAba(false));
+$('bImagem').addEventListener('click',enviarCartao); $('bDesafio').addEventListener('click',enviarDesafio);
 $('bContinuar').addEventListener('click',continuarPartida);
 $('bDesistir').addEventListener('click',fecharPaineis);
 document.querySelectorAll('.voltar').forEach(b=>b.addEventListener('click',fecharPaineis));
@@ -1790,7 +2188,9 @@ addEventListener('contextmenu',ev=>ev.preventDefault());
 // Pausa sozinho quando a janela perde o foco
 const aoSair = ()=>{ soltarTudo(); if(estado==='jogo') estado='pausa'; };
 addEventListener('blur',aoSair);
-document.addEventListener('visibilitychange',()=>{ if(document.hidden) aoSair(); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ aoSair(); if(estado!=='menu') registrar('partida'); } });
+addEventListener('pagehide',()=>{ if(estado!=='menu') registrar('partida'); });
+registrar('acesso');
 
 /* =====================================================================
    9. TAMANHO DA TELA E LAÇO PRINCIPAL
@@ -1809,7 +2209,9 @@ ajustarTela(); tela.focus({preventScroll:true});
 
 let anterior = performance.now();
 function quadro(agora){
-  const dt = Math.min(.04,Math.max(0,(agora-anterior)/1000)); anterior=agora;
+  const dt = Math.min(.04,Math.max(0,(agora-anterior)/1000));
+  if(partida && estado==='jogo') partida.seg += Math.min(.25,Math.max(0,(agora-anterior)/1000));
+  anterior=agora;
   if(estado!=='pausa') atualizar(dt);
   desenhar();
   tocarMusica(); somDaChuva(); atualizarParar();
