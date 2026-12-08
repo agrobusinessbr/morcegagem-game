@@ -153,7 +153,7 @@ button canvas{image-rendering:pixelated;display:block;pointer-events:none}
     <h3>Pragas e chuva</h3>
     <p>A cada 5 ondas aparece uma praga gigante. Vencer devolve uma vida. Depois da onda 15 vem a chuva, e dá para respirar um pouco.</p>
     <h3>Sobrevida</h3>
-    <p>Perdeu? Uma vez por partida você pode ver um anúncio de 15 segundos e continuar de onde parou.</p>
+    <p>Perdeu? Veja um anúncio de 15 segundos e continue de onde parou. Vale quantas vezes você quiser.</p>
     <h3>Ranking</h3>
     <p>Entre com o seu @ do Instagram para aparecer no ranking geral. Vale a sua melhor pontuação.</p>
   </div>
@@ -167,6 +167,7 @@ button canvas{image-rendering:pixelated;display:block;pointer-events:none}
 </div></div>
 <div id="aviso" class="oculto" aria-live="polite"></div>
 
+<script src="anuncios-fake.js"></script>
 <script>
 {
 'use strict';
@@ -278,19 +279,32 @@ const URL_RANKING = 'https://script.google.com/macros/s/AKfycbxl1uTlx44FmvN0Jfu0
 
 const VEL_FUNDO = 26;       // rolagem do cenário, px/s
 
-/* Sobrevida: no fim de jogo a pessoa vê um anúncio e continua de onde parou.
-   Para pôr o anúncio: suba a imagem ou o vídeo na mesma pasta do jogo e escreva o nome aqui. */
+/* Sobrevida: no fim de jogo a pessoa vê um anúncio e continua de onde parou. */
 const ANUNCIO = {
   segundos: 15,             // tempo mínimo antes de poder pular
-  porPartida: 1,            // quantas sobrevidas por partida
+  porPartida: Infinity,     // quantas sobrevidas por partida (Infinity = sem limite)
   vidas: 1,                 // vidas que a pessoa ganha ao voltar
   invencivel: 3,            // segundos protegida ao voltar
-  marca: 'Safra de Mestres',                          // nome do anunciante
-  chamada: 'Jogue também, SAFRA DE MESTRES!',         // frase acima do anúncio
-  video: 'anuncio-safra-de-mestres.mp4',              // se tiver vídeo, ele vale no lugar da imagem
-  imagem: 'anuncio-safra-de-mestres.jpg',             // aparece sozinha ou enquanto o vídeo carrega
-  link: 'https://agrobusinessbr.github.io/safra-de-mestres/',   // abre ao tocar no anúncio ou no botão
 };
+/* Lista de anúncios. O jogo sorteia um a cada Sobrevida e só repete depois de mostrar todos.
+   Para incluir outro: suba o vídeo ou a imagem na pasta do jogo e copie um bloco { ... }, mudando os dados.
+   marca: nome do anunciante. chamada: frase acima do anúncio. link: abre ao tocar.
+   video: vale no lugar da imagem. imagem: aparece sozinha ou enquanto o vídeo carrega.
+   fake: paródia de pop-up desenhada em anuncios-fake.js. Apague a linha para tirar uma do sorteio. */
+const ANUNCIOS = [
+  { marca:'Safra de Mestres', chamada:'Jogue também, SAFRA DE MESTRES!', link:'https://agrobusinessbr.github.io/safra-de-mestres/',
+    video:'anuncio-safra-de-mestres.mp4', imagem:'anuncio-safra-de-mestres.jpg' },
+  { fake:'premio', chamada:'Você não vai acreditar no prêmio!' },
+  { fake:'vacas', chamada:'Tem alguém mugindo por você!' },
+  { fake:'virus', chamada:'Atenção, dono do trator!' },
+  { fake:'truque', chamada:'Ele fez isso e a lavoura mudou!' },
+  { fake:'biscoitos', chamada:'Antes de entrar, aceite um!' },
+  { fake:'metodo', chamada:'Chega de trabalhar na safra!' },
+  { fake:'chuva', chamada:'Chuva na palma da mão!' },
+  { fake:'roleta', chamada:'Hoje é seu dia de sorte!' },
+  { fake:'espiga', chamada:'Seu vizinho não quer que você veja!' },
+  { fake:'principe', chamada:'Você tem 1 nova mensagem!' },
+].filter(a=>!a.fake || typeof AnunciosFake!=='undefined');     // sem o arquivo anuncios-fake.js, os fakes ficam de fora
 
 /* Gerente do Banco: passa de vez em quando jogando moedas para o jogador pegar. */
 const GERENTE = { primeira: 14, intervalo: 24, moedas: 5, velocidade: 42, chanceMoeda: .18 };   // chanceMoeda: inimigo solta moeda quando se joga com o Gerente
@@ -872,7 +886,7 @@ function perderVida(){
   if(j.vidas>0) return;
   estado='fim'; tempoFim=0; opcaoFim=0; visita=null; moedas=[]; bateuRecorde = pontos>recorde; SOM.fim();
   if(bateuRecorde){ recorde=pontos; try{ localStorage.setItem('talao-recorde',recorde); }catch{} }
-  enviarResultado({ pontos, onda, acertos, personagem:j.id });
+  enviarResultado({ pontos, onda:Math.min(300,onda), acertos, personagem:j.id });
   aviso.textContent = `Fim de jogo. ${pontos} pontos, onda ${onda}.`;
 }
 
@@ -1252,7 +1266,7 @@ function pedirParar(){
   if(estado!=='jogo' && estado!=='pausa') return;
   if(!querParar){ if(estado==='jogo') alternarPausa(); querParar = true; rotular($('bParar'),'PARAR MESMO?'); return; }
   if(pontos>recorde){ recorde = pontos; guardar('talao-recorde',recorde); }
-  enviarResultado({ pontos, onda, acertos, personagem:j.id });     // os pontos feitos até aqui valem para o ranking
+  enviarResultado({ pontos, onda:Math.min(300,onda), acertos, personagem:j.id });     // os pontos feitos até aqui valem para o ranking
   estado = 'menu'; chefe = null; soltarTudo(); tela.focus({preventScroll:true}); aviso.textContent = 'Partida encerrada. Menu principal.';
 }
 function atualizarParar(){
@@ -1263,20 +1277,30 @@ function atualizarParar(){
 
 /* ---------- Sobrevida com anúncio ---------- */
 let relogioAnuncio = 0;
+let filaAnuncios = [], ultimoAnuncio = null;
+function sortearAnuncio(){               // embaralha a lista; quando acaba, embaralha de novo sem repetir o último
+  if(!filaAnuncios.length){
+    filaAnuncios = embaralhar(ANUNCIOS);
+    if(filaAnuncios.length>1 && filaAnuncios.at(-1)===ultimoAnuncio) filaAnuncios.unshift(filaAnuncios.pop());
+  }
+  return ultimoAnuncio = filaAnuncios.pop() || {};
+}
 function abrirAnuncio(){
   fecharPaineis(); $('pAnuncio').hidden = false; faixa = null;
-  const temAnuncio = !!(ANUNCIO.video||ANUNCIO.imagem), selo = document.createElement('small');
-  selo.textContent = 'Publicidade'; $('cAnu').replaceChildren(selo, temAnuncio?ANUNCIO.chamada:'');
-  $('lAnu').hidden = !(temAnuncio && ANUNCIO.link); $('lAnu').href = ANUNCIO.link||'#'; $('lAnu').setAttribute('aria-label','Conhecer '+ANUNCIO.marca);
+  const ad = sortearAnuncio();
+  const temAnuncio = !!(ad.fake||ad.video||ad.imagem), selo = document.createElement('small');
+  selo.textContent = ad.fake?'De mentira':'Publicidade'; $('cAnu').replaceChildren(selo, temAnuncio?ad.chamada:'');
+  $('lAnu').hidden = !(temAnuncio && ad.link); $('lAnu').href = ad.link||'#'; $('lAnu').setAttribute('aria-label','Conhecer '+ad.marca);
   let peca;
-  if(ANUNCIO.video){ peca = document.createElement('video'); Object.assign(peca,{ src:ANUNCIO.video, poster:ANUNCIO.imagem, loop:true, playsInline:true, muted:!som }); peca.play().catch(()=>{ if(peca.paused){ peca.muted = true; peca.play().catch(()=>{}); } }); }
-  else if(ANUNCIO.imagem){ peca = new Image(); peca.src = ANUNCIO.imagem; peca.alt = 'Anúncio'+(ANUNCIO.marca?' de '+ANUNCIO.marca:''); }
+  if(ad.fake) peca = AnunciosFake.criar({ id:ad.fake, bipe, aoTrocar:id=>{ $('cAnu').lastChild.textContent = ANUNCIOS.find(a=>a.fake===id)?.chamada||''; } });   // o X pode abrir outro fake: troca a frase junto
+  else if(ad.video){ peca = document.createElement('video'); Object.assign(peca,{ src:ad.video, poster:ad.imagem||'', loop:true, playsInline:true, muted:!som }); peca.play().catch(()=>{ if(peca.paused){ peca.muted = true; peca.play().catch(()=>{}); } }); }
+  else if(ad.imagem){ peca = new Image(); peca.src = ad.imagem; peca.alt = 'Anúncio'+(ad.marca?' de '+ad.marca:''); }
   else{                                                      // enquanto não há anúncio: espaço reservado
     peca = document.createElement('div'); peca.className = 'casa';
     const c = SPR.gerente.parado, v = novoCanvas(c.width,c.height), p = document.createElement('p');
     v.getContext('2d').drawImage(c,0,0); v.style.width = '108px'; p.textContent = 'Espaço reservado para o patrocinador. Sua marca pode aparecer aqui!'; peca.append(v,p);
   }
-  if(ANUNCIO.link && (ANUNCIO.video||ANUNCIO.imagem)){ const a = document.createElement('a'); Object.assign(a,{ href:ANUNCIO.link, target:'_blank', rel:'noopener sponsored' }); a.append(peca); peca = a; }
+  if(ad.link && (ad.video||ad.imagem)){ const a = document.createElement('a'); Object.assign(a,{ href:ad.link, target:'_blank', rel:'noopener sponsored' }); a.append(peca); peca = a; }
   $('anuncio').replaceChildren(peca);
   // O tempo só conta com o jogo visível na tela
   let passou = 0, antes = performance.now();

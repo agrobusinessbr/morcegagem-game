@@ -30,7 +30,7 @@ A cada 8 acertos o multiplicador de pontos sobe, até x8. Perdeu uma vida, volta
 
 ## Sobrevida
 
-Perdeu? Uma vez por partida dá para ver um anúncio de 15 segundos e continuar de onde parou.
+Perdeu? Veja um anúncio de 15 segundos e continue de onde parou, quantas vezes quiser.
 
 ## Chefões
 
