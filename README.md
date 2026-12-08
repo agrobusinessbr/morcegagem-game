@@ -4,7 +4,7 @@
 
 **Dá uma pausa e vem pro campo.**
 
-Morcegagem Game é um joguinho retrô e bem-humorado sobre a vida no campo. Escolha entre Produtor Rural, RTV, RC e ATV, cuide da lavoura, encare as pragas e, quando a chuva chegar, aproveite para respirar. Tem celeiro, ipê florido, gado Nelore e ranking para disputar com os amigos.
+Morcegagem Game é um joguinho retrô e bem-humorado sobre a vida no campo. Escolha entre Produtor Rural, RTV, RC, ATV, Moça do Crédito e Gerente do Banco, cuide da lavoura, encare as pragas e, quando a chuva chegar, aproveite para respirar. Tem celeiro, ipê florido, gado Nelore e ranking para disputar com os amigos.
 
 **Jogue grátis:** https://agrobusinessbr.github.io/morcegagem-game/
 
@@ -25,6 +25,12 @@ A cada 8 acertos o multiplicador de pontos sobe, até x8. Perdeu uma vida, volta
 - **RTV (Representante Técnico de Vendas):** dois talões de pedidos lado a lado.
 - **RC (Representante Comercial de Vendas):** um talão por vez, em ritmo acelerado.
 - **ATV (Assistente Técnico de Vendas):** bandeirinhas em zigue-zague que atravessam um inimigo.
+- **Moça do Crédito:** um pedido negado bem grande, que barra até dois de uma vez.
+- **Gerente do Banco:** moedas em sequência. Ele é do bem: quando você joga com outro personagem, passa pela lavoura jogando moedas que valem pontos.
+
+## Sobrevida
+
+Perdeu? Uma vez por partida dá para ver um anúncio de 15 segundos e continuar de onde parou.
 
 ## Chefões
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Morcegagem Game</title>
-<meta name="claude:search" content="Joguinho retrô e bem-humorado sobre a vida no campo. Escolha Produtor Rural, RTV, RC ou ATV, proteja a lavoura de nove pragas gigantes e respire na chuva a cada 15 ondas. Quem entra com o @ do Instagram aparece no ranking geral. Pixel art com fazenda, celeiro e gado Nelore. Arcade de ondas, lembra Space Invaders e River Raid.">
+<meta name="claude:search" content="Joguinho retrô e bem-humorado sobre a vida no campo. Escolha Produtor Rural, RTV, RC, ATV, Moça do Crédito ou Gerente do Banco, proteja a lavoura de nove pragas gigantes e respire na chuva a cada 15 ondas. Quem entra com o @ do Instagram aparece no ranking geral. Pixel art com fazenda, celeiro e gado Nelore. Arcade de ondas, lembra Space Invaders e River Raid.">
 <link rel="artifact-thumbnail" href="thumb.png">
 <meta name="description" content="Um joguinho retrô e bem-humorado sobre a vida no campo. Escolha seu personagem, cuide da lavoura e dispute o ranking com os amigos.">
 <meta property="og:type" content="website">
@@ -67,6 +67,13 @@ button canvas{image-rendering:pixelated;display:block;pointer-events:none}
 .caixa .ok{background:#f2c230;box-shadow:inset 0 3px #ffe27a,inset 0 -4px #c08d12}
 .caixa .fila{display:flex;flex-wrap:wrap;gap:8px}
 .caixa .fila button{flex:1}
+#anuncio{flex:1;min-height:150px;max-height:54vh;display:grid;place-items:center;overflow:hidden;background:#4c8a34;border-radius:4px;text-align:center}
+#anuncio img,#anuncio video{display:block;width:100%;height:100%;max-height:54vh;object-fit:contain;background:#000}
+#anuncio .casa{padding:18px;display:grid;gap:12px;justify-items:center}
+#anuncio canvas{image-rendering:pixelated}
+#barraAnu{height:10px;background:#5a3018;border-radius:3px;overflow:hidden}
+#barraAnu i{display:block;height:100%;width:0;background:#8ee85a}
+.caixa button:disabled{opacity:.45;cursor:default}
 #lista{flex:1;min-height:80px;overflow-y:auto;touch-action:pan-y;margin:0;padding:0;list-style:none;overscroll-behavior:contain}
 #lista li{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 8px;border-bottom:1px solid #5a3018}
 #lista li.eu{background:#f2c230;color:#2a160e}
@@ -103,6 +110,15 @@ button canvas{image-rendering:pixelated;display:block;pointer-events:none}
   <div class="fila"><button id="bMeu" data-txt="ENTRAR COM MEU @" aria-label="Entrar com meu arroba ou trocar"></button><button id="bApagar" data-txt="APAGAR MEU @" aria-label="Apagar meu arroba do ranking"></button></div>
   <button class="ok" id="bFechar" data-txt="VOLTAR" data-cor="#2a160e" aria-label="Voltar"></button>
 </div></div>
+<div class="painel" id="pAnuncio" hidden><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="tAnu">
+  <h2 id="tAnu" data-titulo="SOBREVIDA" aria-label="Sobrevida"></h2>
+  <p class="pequeno">Publicidade</p>
+  <div id="anuncio"></div>
+  <p id="sAnu"></p>
+  <div id="barraAnu"><i></i></div>
+  <button class="ok" id="bContinuar" data-txt="PULAR E CONTINUAR" data-cor="#2a160e" aria-label="Pular e continuar o jogo" disabled></button>
+  <button id="bDesistir" data-txt="DESISTIR" aria-label="Desistir da sobrevida"></button>
+</div></div>
 <div id="aviso" class="oculto" aria-live="polite"></div>
 
 <script>
@@ -120,7 +136,7 @@ const JOGADOR = {
 };
 
 const PONTOS = {
-  produtor: 30, rtv: 20, rc: 25, atv: 15,   // valor base de cada personagem
+  produtor: 30, rtv: 20, rc: 25, atv: 15, credito: 20, moeda: 50,   // valor base de cada personagem
   lagartinha: 10, percevejinho: 15,         // crias dos chefões
   lagarta: 500, percevejo: 700, cigarrinha: 800, mosca: 900, bicudo: 1000, nematoide: 1200, vaquinha: 600, cartucho: 850, acaro: 1100,   // pragas (também usam o multiplicador)
   mergulho: 2,              // fator extra ao acertar um inimigo em mergulho
@@ -216,6 +232,22 @@ const URL_RANKING = 'https://script.google.com/macros/s/AKfycbxl1uTlx44FmvN0Jfu0
 
 const VEL_FUNDO = 26;       // rolagem do cenário, px/s
 
+/* Sobrevida: no fim de jogo a pessoa vê um anúncio e continua de onde parou.
+   Para pôr o anúncio: suba a imagem ou o vídeo na mesma pasta do jogo e escreva o nome aqui. */
+const ANUNCIO = {
+  segundos: 15,             // tempo mínimo antes de poder pular
+  porPartida: 1,            // quantas sobrevidas por partida
+  vidas: 1,                 // vidas que a pessoa ganha ao voltar
+  invencivel: 3,            // segundos protegida ao voltar
+  marca: '',                // nome do patrocinador
+  imagem: '',               // ex.: 'anuncio.jpg' (de preferência em pé, 1080 x 1350)
+  video: '',                // ex.: 'anuncio.mp4' (se tiver vídeo, ele vale no lugar da imagem)
+  link: '',                 // ex.: 'https://...' (abre ao tocar no anúncio)
+};
+
+/* Gerente do Banco: passa de vez em quando jogando moedas para o jogador pegar. */
+const GERENTE = { primeira: 14, intervalo: 24, moedas: 5, velocidade: 42, chanceMoeda: .18 };   // chanceMoeda: inimigo solta moeda quando se joga com o Gerente
+
 /* Personagens. "espera" é o intervalo entre tiros do jogador;
    "vida" é quantos acertos ele aguenta quando aparece como inimigo. */
 const PERSONAGENS = {
@@ -223,8 +255,11 @@ const PERSONAGENS = {
   rtv:      { curto:'RTV', nome:'REPRESENTANTE TÉCNICO DE VENDAS', arma:['DOIS TALÕES DE PEDIDOS','LADO A LADO'], icones:['talaoRTV','talaoRTV'], espera:.38, vida:1 },
   rc:       { curto:'RC', nome:'REPRESENTANTE COMERCIAL DE VENDAS', arma:['UM TALÃO DE PEDIDOS POR VEZ,','EM RITMO ACELERADO'], icones:['talaoRC'], espera:.20, vida:1 },
   atv:      { curto:'ATV', nome:'ASSISTENTE TÉCNICO DE VENDAS', arma:['BANDEIRINHAS EM ZIGUE-ZAGUE','QUE ATRAVESSAM UM INIMIGO'], icones:['bandeira'], espera:.32, vida:1 },
+  credito:  { curto:'CRÉDITO', nome:'MOÇA DO CRÉDITO', arma:['UM PEDIDO NEGADO BEM GRANDE,','QUE BARRA ATÉ DOIS DE UMA VEZ'], icones:['negado'], espera:.46, vida:1 },
+  gerente:  { curto:'GERENTE', nome:'GERENTE DO BANCO', arma:['MOEDAS EM SEQUÊNCIA. RIVAIS','TAMBÉM SOLTAM MOEDAS'], icones:['moeda'], espera:.21, vida:1 },
 };
-const ORDEM = ['produtor','rtv','rc','atv'];
+const ORDEM = ['produtor','rtv','rc','atv','credito','gerente'];
+const RIVAIS = ORDEM.filter(id=>id!=='gerente');   // o Gerente é do bem: nunca aparece como inimigo
 
 /* =====================================================================
    2. SPRITES: cada letra é uma cor da paleta, "." é transparente
@@ -234,7 +269,7 @@ const CORES = {
   k:'#23140e', s:'#e0a070', d:'#b87849', h:'#3a2015', w:'#ffffff', p:'#8b95a3',
   y:'#ffd23c', Y:'#d8981c', r:'#e03a2c', R:'#9c2018', b:'#3f6fc4', B:'#2a4c90',
   n:'#6b3a1e', u:'#1f7cf0', U:'#1250ac', t:'#e2cc96', T:'#a98e58', m:'#4a2a18',
-  o:'#ff8420', g:'#6fce3c', c:'#f4dfa4', a:'#2c3350', v:'#ff8fa8', f:'#ff4d1f', e:'#c39a4c',
+  o:'#ff8420', g:'#6fce3c', c:'#f4dfa4', a:'#2c3350', v:'#ff8fa8', j:'#c23aa0', J:'#7d2068', i:'#a8431c', l:'#2a9a5c', L:'#175a36', f:'#ff4d1f', e:'#c39a4c',
   G:'#2f8a2a', q:'#b6f03c', Q:'#f0ffa8', x:'#ff2a2a', z:'#b0763a', Z:'#6a4018',
 };
 const ARTE = {
@@ -262,7 +297,21 @@ const ARTE = {
     '...ssskksss.p...','....dssssd..p...','..wooywwyoowp...','.wwooywwyoowp...',
     '.ww.yyyyyy.sp...','.ss.oooooo..p...','.ss.bbbbbb..p...','...bbbbbbbb.p...',
     '...bbb..bbb.p...','...bbb..bbb.p...','...nnn..nnn.....','..nnnn..nnnn....'] },
+  credito: { pele:['#f0bd94','#c98e62'], px:[
+    '......iiii......','.....iiiiii.....','....iiiiiiii....','...iiiiiiiiii...',
+    '...iissssssii...','...issssssssi...','...ikwksskwki...','...issssssssi...',
+    '...iissrrssii...','....i.dssd.i....','...jjjwwwwjjj...','..jjjjjwwjjjjj..',
+    '..jj.jjwwjj.wwww','..ss.jjjjjj.wrrw','..ss.JJJJJJ.wrrw','....JJJJJJJJwwww',
+    '....JJJJJJJJ....','.....ss..ss.....','.....ss..ss.....','....kkk..kkk....'] },
+  gerente: { pele:['#e8ae80','#bd8052'], px:[
+    '................','.....pppppp.....','....pppppppp....','....ppsssspp....',
+    '....pssssssp....','....ssssssss....','....ssksskss....','....ssssssss....',
+    '....sswwwwss....','.....dssssd.....','...lllwyywlll...','..llllwyywllll..',
+    '..ll.llyyll.ll..','..ll.llyyll.ttt.','..ss.llllll.tyyt','....LLLLLLLLtyyt',
+    '....LLL..LLLtttt','....LLL..LLL....','....kkk..kkk....','...kkkk..kkkk...'] },
   // Projéteis
+  negado:   { px:['wwwwwwww','wrwwwwrw','wwrwwrww','wwwrrwww','wwwrrwww','wwrwwrww','wrwwwwrw','wwwwwwww'] },
+  moeda:    { px:['.yyyyy.','yyQQQYy','yQyYyYy','yQyYyYy','yQyYyYy','yyYYYYy','.yyyyy.'] },
   milho:    { px:['.yyy.','yYyYy','yyyyy','YyYyY','gyyyg','gYyYg','ggygg','.ggg.','..g..'] },
   soja:     { px:['.cc.','cccc','cecc','.cc.'] },
   talaoRTV: { px:['uuuuuuu','wwwwwww','wpppppw','wwwwwww','wpppppw','wwwwwww','wpppwww','wwwwwww'] },
@@ -316,12 +365,13 @@ function montar(nome, contorno='#23140e', passo=0, chapado=null){
 const SPR = {};
 for(const id of ORDEM) SPR[id] = { quadros:[montar(id,undefined,1),montar(id,undefined,2)], parado:montar(id), branco:montar(id,'#fff',0,'#fff') };
 const TIRO = {}, TIRO_INIMIGO = {};          // tiros inimigos têm contorno vermelho
-for(const id of ['milho','soja','talaoRTV','talaoRC','bandeira','gosma','ferrao','nuvem','seiva','algodao']){ TIRO[id]=montar(id); TIRO_INIMIGO[id]=montar(id,'#d4001c'); }
+for(const id of ['milho','soja','talaoRTV','talaoRC','bandeira','negado','moeda','gosma','ferrao','nuvem','seiva','algodao']){ TIRO[id]=montar(id); TIRO_INIMIGO[id]=montar(id,'#d4001c'); }
 for(const id of ['lagartinha','percevejinho']){
   const a = montar(id,'#d4001c'), b = novoCanvas(a.width,a.height), g = b.getContext('2d');
   g.translate(a.width,0); g.scale(-1,1); g.drawImage(a,0,0);      // segundo quadro: espelhado
   SPR[id] = { quadros:[a,b], parado:a, branco:silhueta(a,'#fff') };
 }
+const MOEDA = montar('moeda','#2fe06a');              // contorno verde: é para pegar
 TIRO_INIMIGO.seiva = montar('seiva','#a020e0');       // roxo: não tira vida, só deixa lento
 const BOI = montar('boi','#4a3a2c'), BOI_NOITE = montar('boi','#12081c',0,'#6b5f86');
 
@@ -633,6 +683,7 @@ let escolhido = 0, opcaoFim = 0, tempoFim = 0, recorde = 0, bateuRecorde = false
 // a chave mantém o nome antigo para não apagar recordes já salvos
 try{ recorde = +localStorage.getItem('talao-recorde') || 0; }catch{}
 let j, grupo, inimigos, balas, balasInimigas, efeitos, onda, pontos, acertos, sequencia, espera, tTiro, tMergulho, tremor;
+let moedas = [], visita = null, tVisita = 0, viuGerente = false, sobrevidas = 0;
 let enfezado = 0;                        // segundos restantes de lentidão (cigarrinha)
 let chefe = null;                        // chefão em cena, ou null
 
@@ -659,6 +710,7 @@ function iniciarPartida(){
   grupo = null; ritmoAtual = RITMO.inicio;
   j = { id:ORDEM[escolhido], x:L/2, y:A-22, vidas:JOGADOR.vidas, inv:1, recarga:0, alterna:0, andando:false };
   inimigos=[]; balas=[]; balasInimigas=[]; efeitos=[]; onda=0; pontos=0; acertos=0; sequencia=0; tremor=0; chefe=null; enfezado=0;
+  moedas=[]; visita=null; tVisita=GERENTE.primeira; viuGerente=false; sobrevidas=ANUNCIO.porPartida;
   estado='jogo'; arrasto=null; proximaOnda();
   aviso.textContent = 'Partida iniciada com '+PERSONAGENS[j.id].nome;
 }
@@ -675,12 +727,12 @@ function proximaOnda(){
 
 /** Cria uma formação. A onda tem duas: a principal e o reforço. */
 function montarTurma(total,giro){
-  const outros = ORDEM.filter(id=>id!==j.id);                // inimigos = os outros três personagens
+  const outros = RIVAIS.filter(id=>id!==j.id);               // inimigos = os outros personagens, menos o Gerente
   const linhas = Math.max(total<12?2:3, Math.ceil(total/ONDAS.colunasMax)), daOnda = grupo?.daOnda;
   grupo = { x:L/2, y:-linhas*26, alvoY:48, dir:(onda+giro)%2?1:-1, total, resta:0, daOnda };
   let feitos = 0;
   for(let l=0;l<linhas;l++){
-    const n = Math.ceil((total-feitos)/(linhas-l)), id = outros[(l+onda+giro)%3]; feitos += n;
+    const n = Math.ceil((total-feitos)/(linhas-l)), id = outros[(l+onda+giro)%outros.length]; feitos += n;
     for(let c=0;c<n;c++) inimigos.push({ id, ox:(c-(n-1)/2)*25, oy:l*26, x:0, y:-40, vida:PERSONAGENS[id].vida, fase:c*.8+l, modo:'formacao', pisca:0 });
   }
 }
@@ -699,6 +751,8 @@ function atirar(){
   }
   if(j.id==='rtv') for(const dx of [-7,7]) t('talaoRTV',dx,0,-240,{gira:8});
   if(j.id==='rc')  t('talaoRC',0,0,-300,{gira:14});
+  if(j.id==='credito') t('negado',0,0,-225,{gira:5,dano:2,fura:1,grande:1.6});
+  if(j.id==='gerente') t('moeda',0,[-16,0,16,0][j.alterna++%4],-285,{moeda:true});
   if(j.id==='atv') t('bandeira',0,0,-235,{ginga:16,fura:1});
   SOM.tiro();
 }
@@ -711,6 +765,7 @@ function tiroInimigo(e){
   if(e.id==='rtv'){ b.tipo='talaoRTV'; b.gira=6; b.vx=limitar((j.x-e.x)/Math.max(60,j.y-e.y)*v,-50,50); }   // mira no jogador
   if(e.id==='rc'){ b.tipo='talaoRC'; b.gira=10; b.vy=v*1.25; }                                              // mais rápido
   if(e.id==='atv'){ b.tipo='bandeira'; b.ginga=18; b.vy=v*.85; }                                            // cai em zigue-zague
+  if(e.id==='credito'){ b.tipo='negado'; b.gira=3; b.vy=v*.8; b.vx=j.x>e.x?26:-26; }                       // pedido negado, na diagonal
   balasInimigas.push(b);
 }
 
@@ -722,7 +777,7 @@ function moverBala(b,dt){
 function particulas(x,y,cores,n=14){
   for(let i=0;i<n;i++){ const a=Math.random()*6.28, v=20+Math.random()*70; efeitos.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.5,cor:aleatorio(cores),r:1+Math.random()*2}); }
 }
-const CORES_POEIRA = { produtor:['#ffd23c','#e03a2c','#f4dfa4'], rtv:['#1f7cf0','#fff','#e2cc96'], rc:['#fff','#ffd23c','#e03a2c'], atv:['#ff8420','#ff4d1f','#e2cc96'],
+const CORES_POEIRA = { produtor:['#ffd23c','#e03a2c','#f4dfa4'], rtv:['#1f7cf0','#fff','#e2cc96'], rc:['#fff','#ffd23c','#e03a2c'], atv:['#ff8420','#ff4d1f','#e2cc96'], credito:['#c23aa0','#fff','#e03a2c'], gerente:['#2a9a5c','#ffd23c','#fff'],
   lagartinha:['#b6f03c','#2f8a2a','#ff8420'], percevejinho:['#b0763a','#b6f03c','#6a4018'], lagarta:['#b6f03c','#6fce3c','#ff8420','#fff'], percevejo:['#b0763a','#ffd23c','#b6f03c','#fff'],
   cigarrinha:['#f0e08a','#c8a83a','#fff'], mosca:['#fff','#dfe6ff','#ffe27a'], bicudo:['#8a6a50','#5a4030','#fff'], nematoide:['#f0b8a8','#a8512f','#fff'],
   vaquinha:['#5fd02c','#ffe01c','#fff'], cartucho:['#a8825a','#6fce3c','#ffd23c'], acaro:['#e8a03a','#c83a1c','#fff'] };
@@ -735,14 +790,39 @@ function acertar(e,dano){
   pontos += ganho;
   particulas(e.x,e.y,CORES_POEIRA[e.id]);
   efeitos.push({ x:e.x, y:e.y, vx:0, vy:-24, t:.7, txt:'+'+ganho });
+  if(j.id==='gerente' && RIVAIS.includes(e.id) && Math.random()<GERENTE.chanceMoeda) soltarMoeda(e.x,e.y);
   SOM.acerto();
+}
+
+/* ---------- Gerente do Banco e as moedas ---------- */
+function soltarMoeda(x,y,vx=0,vy=-40){ moedas.push({ x, y, vx, vy, t:Math.random()*6 }); }
+function atualizarMoedas(dt){
+  if(!chefe && espera<=0 && j.id!=='gerente' && !visita && (tVisita-=dt)<=0){
+    const dir = Math.random()<.5?1:-1; visita = { dir, x:dir>0?-14:L+14, y:212, jogadas:0 };
+    tVisita = GERENTE.intervalo; bipe(659,659,.08); bipe(880,880,.12,'square',.04,.09);
+    if(!viuGerente){ viuGerente = true; efeitos.push({ x:L/2, y:180, vx:0, vy:-6, t:2, txt:'O GERENTE CHEGOU! PEGUE AS MOEDAS' }); }
+  }
+  if(visita){
+    const v = visita; v.x += v.dir*GERENTE.velocidade*dt;
+    const andou = v.dir>0 ? v.x : L-v.x;
+    if(v.jogadas<GERENTE.moedas && andou>(v.jogadas+.6)*L/(GERENTE.moedas+.4)){ v.jogadas++; soltarMoeda(v.x,v.y-8,(Math.random()-.5)*50,-60); bipe(1200,1500,.05,'triangle',.04); }
+    if(v.x<-20||v.x>L+20) visita = null;
+  }
+  for(const m of moedas){
+    m.t+=dt; m.vy=Math.min(95,m.vy+130*dt); m.y+=m.vy*dt; m.x=limitar(m.x+m.vx*dt,8,L-8);
+    if(perto(m,j,15,16)){
+      m.fim=true; const ganho=PONTOS.moeda*multiplicador(); pontos+=ganho;
+      efeitos.push({ x:j.x, y:j.y-10, vx:0, vy:-30, t:.6, txt:'+'+ganho }); bipe(988,988,.06,'square',.04); bipe(1319,1319,.14,'square',.04,.06);
+    }
+  }
+  moedas = moedas.filter(m=>!m.fim && m.y<A+10);
 }
 
 function perderVida(){
   j.vidas--; j.inv=JOGADOR.invencivel; enfezado=0; sequencia=0; tremor=.3; balasInimigas=[];
   particulas(j.x,j.y,CORES_POEIRA[j.id],26); SOM.dano();
   if(j.vidas>0) return;
-  estado='fim'; tempoFim=0; opcaoFim=0; bateuRecorde = pontos>recorde; SOM.fim();
+  estado='fim'; tempoFim=0; opcaoFim=0; visita=null; moedas=[]; bateuRecorde = pontos>recorde; SOM.fim();
   if(bateuRecorde){ recorde=pontos; try{ localStorage.setItem('talao-recorde',recorde); }catch{} }
   enviarResultado({ pontos, onda, acertos, personagem:j.id });
   aviso.textContent = `Fim de jogo. ${pontos} pontos, onda ${onda}.`;
@@ -1040,11 +1120,13 @@ function atualizar(dt){
   // Ondas
   if(espera>0) espera-=dt; else if(chefe) atualizarChefe(dt); else atualizarInimigos(dt);
 
+  atualizarMoedas(dt);
+
   // Tiros do jogador contra inimigos
   for(const b of balas){
     moverBala(b,dt);
     for(const e of inimigos){
-      if(e.morto || b.fim || b.atingidos.includes(e) || e.y<12 || !perto(b,e,11,13)) continue;
+      if(e.morto || b.fim || b.atingidos.includes(e) || e.y<12 || !perto(b,e,b.grande?14:11,13)) continue;
       acertar(e,b.dano); b.atingidos.push(e);
       if(b.fura-->0) continue;
       b.fim = true;
@@ -1072,9 +1154,42 @@ function atualizar(dt){
     const furou = chefe && !chefe.morrendo && chefe.raizes.some(q=>q.t<=0 && Math.abs(q.x-j.x)<13);
     const seiva = balasInimigas.find(b=>b.tipo==='seiva' && perto(b,j,8,10));
     if(seiva){ balasInimigas.splice(balasInimigas.indexOf(seiva),1); enfezado=CHEFES.enfezado; efeitos.push({x:j.x,y:j.y-8,vx:0,vy:-20,t:1,txt:'ENFEZADO!'}); bipe(400,120,.35,'triangle',.08); }
+    if(balasInimigas.some(b=>b.tipo==='negado' && perto(b,j,8,10))) efeitos.push({ x:j.x, y:j.y-14, vx:0, vy:-16, t:1.2, txt:'PEDIDO NEGADO!' });
     if(corpo || esbarrou || furou || balasInimigas.some(b=>b.tipo!=='seiva' && perto(b,j,8,10))) perderVida();
   }
   if(estado==='jogo' && !inimigos.length && !chefe) grupo?.resta ? chamarReforco() : proximaOnda();
+}
+
+/* ---------- Sobrevida com anúncio ---------- */
+let relogioAnuncio = 0;
+function abrirAnuncio(){
+  fecharPaineis(); $('pAnuncio').hidden = false; faixa = null;
+  let peca;
+  if(ANUNCIO.video){ peca = document.createElement('video'); Object.assign(peca,{ src:ANUNCIO.video, autoplay:true, loop:true, playsInline:true, muted:!som }); }
+  else if(ANUNCIO.imagem){ peca = new Image(); peca.src = ANUNCIO.imagem; peca.alt = 'Anúncio'+(ANUNCIO.marca?' de '+ANUNCIO.marca:''); }
+  else{                                                      // enquanto não há anúncio: espaço reservado
+    peca = document.createElement('div'); peca.className = 'casa';
+    const c = SPR.gerente.parado, v = novoCanvas(c.width,c.height), p = document.createElement('p');
+    v.getContext('2d').drawImage(c,0,0); v.style.width = '108px'; p.textContent = 'Espaço reservado para o patrocinador. Sua marca pode aparecer aqui!'; peca.append(v,p);
+  }
+  if(ANUNCIO.link && (ANUNCIO.video||ANUNCIO.imagem)){ const a = document.createElement('a'); Object.assign(a,{ href:ANUNCIO.link, target:'_blank', rel:'noopener sponsored' }); a.append(peca); peca = a; }
+  $('anuncio').replaceChildren(peca);
+  // O tempo só conta com o jogo visível na tela
+  let passou = 0, antes = performance.now();
+  const mostrar = ()=>{
+    const falta = Math.ceil(ANUNCIO.segundos-passou), pronto = falta<=0;
+    $('sAnu').textContent = pronto ? 'Pronto! Pode voltar para o talhão.' : `Você continua de onde parou em ${falta} s.`;
+    $('barraAnu').firstElementChild.style.width = Math.min(100,passou/ANUNCIO.segundos*100)+'%';
+    if(pronto && $('bContinuar').disabled){ $('bContinuar').disabled = false; $('bContinuar').focus(); clearInterval(relogioAnuncio); SOM.vitoria(); }
+  };
+  $('bContinuar').disabled = true; mostrar(); $('bDesistir').focus();
+  relogioAnuncio = setInterval(()=>{ const agora = performance.now(); if(!document.hidden) passou += Math.min(1,(agora-antes)/1000); antes = agora; mostrar(); },200);
+}
+function continuarPartida(){
+  if($('bContinuar').disabled || estado!=='fim' || sobrevidas<1) return;
+  $('bContinuar').disabled = true; fecharPaineis(); sobrevidas--;
+  j.vidas = ANUNCIO.vidas; j.inv = ANUNCIO.invencivel; balasInimigas = []; tremor = 0; estado = 'jogo';
+  efeitos.push({ x:L/2, y:150, vx:0, vy:-8, t:1.6, txt:'SOBREVIDA! BORA!' }); aviso.textContent = 'Partida continuada';
 }
 
 /* ---------- Ranking geral (entra só com o @ do Instagram) ---------- */
@@ -1117,8 +1232,8 @@ async function enviarResultado(res){
   }catch{ envio = 'falhou'; }
 }
 const textoRanking = () => !arroba ? 'ENTRAR NO RANKING' : envio==='indo' ? 'ENVIANDO...' : envio==='falhou' ? 'RANKING (NÃO ENVIOU)' : posicao ? 'RANKING - POSIÇÃO '+posicao : 'VER RANKING';
-const painelAberto = () => !$('pCadastro').hidden || !$('pRanking').hidden;
-function fecharPaineis(){ $('pCadastro').hidden = $('pRanking').hidden = true; soltarTudo(); tela.focus({preventScroll:true}); }
+const painelAberto = () => !$('pCadastro').hidden || !$('pRanking').hidden || !$('pAnuncio').hidden;
+function fecharPaineis(){ $('pCadastro').hidden = $('pRanking').hidden = $('pAnuncio').hidden = true; clearInterval(relogioAnuncio); $('anuncio').replaceChildren(); soltarTudo(); tela.focus({preventScroll:true}); }
 
 function abrirCadastro(depois, semRank='JOGAR SEM RANKING'){
   fecharPaineis(); aoEntrar = depois; $('arroba').value = arroba; $('eCad').textContent = ''; rotular($('bSemRank'),semRank);
@@ -1165,7 +1280,8 @@ function desenharBala(b,imgs){
   if(b.ang!=null) ctx.rotate(b.ang);
   else if(b.gira) ctx.rotate(Math.floor(b.t*b.gira)*Math.PI/4);
   else if(b.ginga) ctx.rotate(Math.cos(b.t*9)*.35);
-  centro(imgs[b.tipo],0,0,imgs===TIRO_INIMIGO?1.3:1); ctx.restore();
+  if(b.moeda) ctx.scale(Math.abs(Math.cos(b.t*10))*.7+.3,1);
+  centro(imgs[b.tipo],0,0,b.grande||(imgs===TIRO_INIMIGO?1.3:1)); ctx.restore();
 }
 /* Chefões desenhados em código: cabeça e gomo da lagarta, percevejo em dois quadros */
 function criarSprite(w,h,pintar){
@@ -1336,9 +1452,9 @@ function botao(r,txt,ativo){
 }
 
 // Áreas tocáveis
-const CARTAS = ORDEM.map((_,i)=>({x:10+(i%2)*113,y:56+(i>>1)*92,w:107,h:86}));
+const CARTAS = ORDEM.map((_,i)=>({x:7+(i%3)*76,y:56+Math.floor(i/3)*92,w:74,h:86}));
 const B_JOGAR = {x:10,y:306,w:134,h:26}, B_RANK = {x:152,y:306,w:78,h:26};
-const B_FIM = [0,1,2].map(i=>({x:34,y:229+i*28,w:172,h:25}));   // jogar de novo, ranking, trocar personagem
+const B_FIM = [0,1,2,3].map(i=>({x:30,y:211+i*28,w:180,h:25}));
 
 function desenharMenu(){
   ctx.fillStyle='rgba(14,24,10,.35)'; ctx.fillRect(0,0,L,A);
@@ -1347,11 +1463,11 @@ function desenharMenu(){
   ORDEM.forEach((id,i)=>{
     const c=CARTAS[i], sel=i===escolhido, p=PERSONAGENS[id];
     painel(c.x,c.y,c.w,c.h,sel?'#a8512f':'#33502a',sel?'#ffd23c':'#1b2c16');
-    centro(sel?SPR[id].quadros[Math.floor(relogio*5)&1]:SPR[id].parado,c.x+34,c.y+37,3);
+    centro(sel?SPR[id].quadros[Math.floor(relogio*5)&1]:SPR[id].parado,c.x+29,c.y+37,3);
     // a arma sobe ao lado do personagem escolhido
     p.icones.forEach((t,k)=>{
-      const x=c.x+(p.icones.length>1?76+k*17:85), sobe = sel&&!semMovimento ? (relogio*40+k*(id==='rtv'?0:22))%44 : 22;
-      centro(TIRO[t],x,c.y+58-sobe,t==='soja'?2:1.5);
+      const x=c.x+63, meio = 22/p.icones.length*(k+.5)*2, sobe = sel&&!semMovimento ? (relogio*40+k*22)%44 : meio;
+      centro(TIRO[t],x,c.y+58-sobe,1.2);
     });
     texto(p.curto,c.x+c.w/2,c.y+c.h-12,{alinha:.5,cor:sel?'#ffd23c':'#fff'});
   });
@@ -1376,7 +1492,9 @@ function desenharJogo(){
   if(tremor>0 && !semMovimento) ctx.translate((Math.random()-.5)*5,(Math.random()-.5)*5);
   if(chefe) desenharChefe();
   for(const e of inimigos) if(e.y>-20) pessoa(e.id,e.x,e.y,{fase:e.fase,pisca:e.pisca>0});
+  if(visita){ pessoa('gerente',visita.x,visita.y); if(visita.x>30&&visita.x<L-30) texto('GERENTE',visita.x,visita.y-22,{alinha:.5,cor:'#8ee85a'}); }
   for(const b of balas) desenharBala(b,TIRO);
+  for(const m of moedas){ const l=Math.abs(Math.cos(m.t*6))*.8+.25; ctx.save(); ctx.translate(m.x,m.y); ctx.scale(l*1.35,1.35); centro(MOEDA,0,0); ctx.restore(); }
   if(j.vidas>0 && (j.inv<=0 || Math.floor(relogio*12)%2)) pessoa(j.id,j.x,j.y,{anda:j.andando});
   if(enfezado>0 && j.vidas>0) for(let i=0;i<4;i++){ ctx.fillStyle=i%2?'#c040ff':'#e8d44a'; ctx.fillRect(j.x-10+i*6,j.y-12+(relogio*26+i*7)%22,2,2); }
   desenharFumagina();
@@ -1404,14 +1522,15 @@ function desenharJogo(){
 
 function desenharFim(){
   ctx.fillStyle='rgba(14,20,10,.6)'; ctx.fillRect(0,18,L,A);
-  painel(20,56,200,260);
-  texto('FIM DE JOGO',L/2,72,{esc:2,alinha:.5,cor:'#ffd23c',sombra:'#8f1d16'});
-  centro(SPR[j.id].parado,L/2,121,2);
-  texto('PONTUAÇÃO FINAL',L/2,154,{alinha:.5});
-  texto(String(pontos),L/2,169,{esc:3,alinha:.5});
-  texto(bateuRecorde?'NOVO RECORDE!':'RECORDE: '+recorde,L/2,201,{alinha:.5,cor:bateuRecorde?'#8ee85a':'#e2cc96'});
-  texto(`ONDA ${onda} - ${acertos} ACERTO${acertos===1?'':'S'}`,L/2,217,{alinha:.5,cor:'#e2cc96'});
-  ['JOGAR DE NOVO',textoRanking(),'TROCAR PERSONAGEM'].forEach((t,i)=>botao(B_FIM[i],t,opcaoFim===i));
+  painel(20,38,200,292);
+  texto('FIM DE JOGO',L/2,52,{esc:2,alinha:.5,cor:'#ffd23c',sombra:'#8f1d16'});
+  centro(SPR[j.id].parado,L/2,101,2);
+  texto('PONTUAÇÃO FINAL',L/2,134,{alinha:.5});
+  texto(String(pontos),L/2,149,{esc:3,alinha:.5});
+  texto(bateuRecorde?'NOVO RECORDE!':'RECORDE: '+recorde,L/2,181,{alinha:.5,cor:bateuRecorde?'#8ee85a':'#e2cc96'});
+  texto(`ONDA ${onda} - ${acertos} ACERTO${acertos===1?'':'S'}`,L/2,196,{alinha:.5,cor:'#e2cc96'});
+  const rotulos = { sobrevida:'SOBREVIDA: VER ANÚNCIO', denovo:'JOGAR DE NOVO', ranking:textoRanking(), trocar:'TROCAR PERSONAGEM' };
+  opcoesFim().forEach((o,i)=>botao(B_FIM[i],rotulos[o],opcaoFim===i));
 }
 
 function desenhar(){
@@ -1442,8 +1561,13 @@ function rotular(b,txt){
   v.getContext('2d').drawImage(c,0,0); v.style.width=c.width*e*.75+'px'; b.replaceChildren(v);
 }
 function alternarSom(){ som=!som; rotular(document.getElementById('bSom'),som?'SOM: SIM (M)':'SOM: NÃO (M)'); }
-function escolher(i){ escolhido=(i+4)%4; SOM.escolha(); aviso.textContent=PERSONAGENS[ORDEM[escolhido]].nome; }
-function confirmarFim(){ if(tempoFim<.7) return; if(opcaoFim===0) iniciarPartida(); else if(opcaoFim===1) abrirRanking(); else { estado='menu'; chefe=null; } }
+function escolher(i){ escolhido=(i+ORDEM.length)%ORDEM.length; SOM.escolha(); aviso.textContent=PERSONAGENS[ORDEM[escolhido]].nome; }
+const opcoesFim = () => [...(sobrevidas>0?['sobrevida']:[]),'denovo','ranking','trocar'];
+function confirmarFim(){
+  if(tempoFim<.7) return;
+  const o = opcoesFim()[opcaoFim];
+  if(o==='sobrevida') abrirAnuncio(); else if(o==='denovo') iniciarPartida(); else if(o==='ranking') abrirRanking(); else { estado='menu'; chefe=null; }
+}
 
 addEventListener('keydown',ev=>{
   if(ev.ctrlKey||ev.metaKey||ev.altKey) return;
@@ -1461,12 +1585,12 @@ addEventListener('keydown',ev=>{
   else if(estado==='menu'){
     if(lado==='esq') escolher(escolhido-1);
     if(lado==='dir') escolher(escolhido+1);
-    if(c==='ArrowUp'||c==='ArrowDown'||c==='KeyW'||c==='KeyS') escolher(escolhido+2);
-    if(/^(Digit|Numpad)[1-4]$/.test(c)) escolher(+c.at(-1)-1);
+    if(c==='ArrowUp'||c==='ArrowDown'||c==='KeyW'||c==='KeyS') escolher(escolhido+3);
+    if(/^(Digit|Numpad)[1-6]$/.test(c)) escolher(+c.at(-1)-1);
     if(c==='KeyR') abrirRanking();
     if(ok){ ev.preventDefault(); querJogar(); }
   }else if(estado==='fim'){
-    if(c.startsWith('Arrow')||/^Key[WASD]$/.test(c)){ opcaoFim=(opcaoFim+(/Up|Left|KeyW|KeyA/.test(c)?2:1))%3; SOM.escolha(); }
+    if(c.startsWith('Arrow')||/^Key[WASD]$/.test(c)){ opcaoFim=(opcaoFim+(/Up|Left|KeyW|KeyA/.test(c)?opcoesFim().length-1:1))%opcoesFim().length; SOM.escolha(); }
     if(ok){ ev.preventDefault(); confirmarFim(); }
   }
 });
@@ -1483,8 +1607,8 @@ tela.addEventListener('pointerdown',ev=>{
     const i = CARTAS.findIndex(c=>dentro(p,c));
     if(i>=0) escolher(i); else if(dentro(p,B_JOGAR)) depoisDoToque(querJogar); else if(dentro(p,B_RANK)) depoisDoToque(abrirRanking);
   }else if(estado==='fim'){
-    const i = B_FIM.findIndex(b=>dentro(p,b));
-    if(i>=0){ opcaoFim=i; i===1 ? depoisDoToque(confirmarFim) : confirmarFim(); }
+    const i = B_FIM.findIndex(b=>dentro(p,b)), o = opcoesFim()[i];
+    if(o){ opcaoFim=i; o==='ranking'||o==='sobrevida' ? depoisDoToque(confirmarFim) : confirmarFim(); }
   }else if(estado==='pausa') alternarPausa();
   else if(!arrasto){ try{ tela.setPointerCapture(ev.pointerId); }catch{} arrasto={ id:ev.pointerId, desloc:j.x-p.x, alvo:j.x }; }
 });
@@ -1498,7 +1622,7 @@ for(const [id,acao] of [['bEsq','esq'],['bDir','dir'],['bAtirar','tiro']]){
     ev.preventDefault(); ligarAudio(); try{ b.setPointerCapture(ev.pointerId); }catch{}
     b.classList.add('on'); tecla[acao]=true;
     if(estado==='menu') acao==='tiro' ? depoisDoToque(querJogar) : escolher(escolhido+(acao==='dir'?1:-1));
-    else if(estado==='fim') acao==='tiro' ? depoisDoToque(confirmarFim) : (opcaoFim=(opcaoFim+(acao==='dir'?1:2))%3);
+    else if(estado==='fim') acao==='tiro' ? depoisDoToque(confirmarFim) : (opcaoFim=(opcaoFim+(acao==='dir'?1:opcoesFim().length-1))%opcoesFim().length);
     else if(estado==='pausa') alternarPausa();
   });
   for(const t of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(t,()=>{ b.classList.remove('on'); tecla[acao]=false; });
@@ -1515,6 +1639,8 @@ $('pCadastro').addEventListener('submit',ev=>{
 });
 $('bSemRank').addEventListener('click',()=>{ fecharPaineis(); aoEntrar?.(); });
 $('bFechar').addEventListener('click',fecharPaineis);
+$('bContinuar').addEventListener('click',continuarPartida);
+$('bDesistir').addEventListener('click',fecharPaineis);
 $('bMeu').addEventListener('click',()=>abrirCadastro(abrirRanking,'CANCELAR'));
 $('bApagar').addEventListener('click',async()=>{
   const b = $('bApagar');
