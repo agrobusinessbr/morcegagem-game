@@ -138,6 +138,7 @@ const ONDAS = {
   velocidadeMax: 85,
   pressaPoucos: 0.9,        // aceleração extra quando restam poucos inimigos
   descida: 9,               // quanto a formação desce ao bater na lateral
+  reforco: 0.6,             // segunda turma da onda: 60% do tamanho da primeira
   intervalo: 1.8,           // aviso entre ondas
 };
 
@@ -163,19 +164,28 @@ const ATAQUE = {
    da chuva recomeça no médio e sobe um pouco mais alto que no ciclo anterior. */
 const CICLO = {
   ondas: 15,
-  pragas: [5,6, 10,11, 14,15],   // ondas do ciclo com praga, sempre em dupla
+  pragas: [5,10,15],             // ondas do ciclo com praga, uma de cada vez
   chuva: 3,                      // quantas ondas dura a chuva no começo de cada novo ciclo
   nivelInicio: 1, nivelFim: 10, curva: 1.35,   // primeiro ciclo (curva maior = começo mais calmo)
   nivelMedio: 4, medioPorCiclo: .8, medioMax: 8,
   fimPorCiclo: 2, fimMax: 16,
 };
 
+/* Ritmo: velocidade geral do jogo, que acompanha o nível e sobe sem saltos. */
+const RITMO = {
+  inicio: .94, porNivel: .022, max: 1.25,      // multiplica o tempo do jogo
+  fundoPorNivel: .11,                          // quanto a paisagem acelera por nível
+  musicaInicio: 100, musicaPorNivel: 5, musicaMax: 165,   // batidas por minuto
+  pragaInicio: 128, pragaPorNivel: 3.2, pragaMax: 176,
+  musicaIntensa: 7,                            // a partir deste nível entra o tema mais acelerado
+};
+
 const CHEFES = {
-  // Cada dupla do 1º ciclo sorteia 2 das 3 pragas do seu grupo; depois da chuva vale qualquer uma
+  // No 1º ciclo cada onda de praga sorteia 1 das 3 do seu grupo; depois da chuva vale qualquer uma
   grupos: [['lagarta','percevejo','vaquinha'], ['cigarrinha','mosca','cartucho'], ['bicudo','nematoide','acaro']],
   aviso: 3.2,               // tempo do alerta, enquanto anoitece
   vida: { lagarta:38, percevejo:28, cigarrinha:22, mosca:48, bicudo:26, nematoide:48, vaquinha:17, cartucho:19, acaro:46 },
-  ritmoEstreia: .72,        // a primeira dupla da partida ataca mais devagar
+  ritmoEstreia: .72,        // a primeira praga da partida ataca mais devagar
   vidaPorCiclo: .35,        // 35% a mais de vida a cada ciclo
   vidaMaxFator: 3,
   furia: 0.5,               // com metade da vida ele fica furioso
@@ -573,6 +583,10 @@ MUSICAS.chuva = { bpm:88, onda:'triangle',       // calma, para respirar
   melodia:[72,0,0,71,0,0,67,0,69,0,0,67,0,0,64,0,65,0,0,64,0,0,60,0,62,0,64,0,62,0,0,0],
   tercas: [60,64,67,64,60,64,67,64,57,60,64,60,57,60,64,60,53,57,60,57,53,57,60,57,55,59,62,59,55,59,62,59],
   baixo:  [48,0,0,0,0,0,0,0,45,0,0,0,0,0,0,0,41,0,0,0,0,0,0,0,43,0,0,0,0,0,0,0] };
+MUSICAS.intensa = { bpm:140, onda:'square', bumbo:4,     // a mesma viola, agora em tom menor e correndo
+  melodia:[69,0,72,76,0,74,72,0,71,0,74,77,0,76,74,0,72,76,79,76,81,0,79,77,76,74,72,71,69,0,71,72],
+  tercas: [65,0,69,72,0,71,69,0,67,0,71,74,0,72,71,0,69,72,76,72,77,0,76,74,72,71,69,67,65,0,67,69],
+  baixo:  [45,57,45,57,45,57,45,57,43,55,43,55,43,55,43,55,41,53,41,53,41,53,41,53,40,52,40,52,40,52,44,52] };
 let ruidoChuva = null;
 function somDaChuva(){                   // chiado contínuo, com volume ligado à força da chuva
   if(!audio || audio.state!=='running') return;
@@ -587,16 +601,23 @@ function somDaChuva(){                   // chiado contínuo, com volume ligado 
 let faixa = null, passoMusica = 0, proximaNota = 0;
 function tocarMusica(){                  // chamada a cada quadro; agenda as notas um pouco antes da hora
   if(!som || !audio || audio.state!=='running' || estado==='pausa' || estado==='fim'){ faixa=null; return; }
-  const nome = chefe && !chefe.morrendo ? 'tensa' : estado==='jogo' && chovendo() ? 'chuva' : 'normal', m = MUSICAS[nome], agora = audio.currentTime;
-  if(faixa!==nome){ faixa=nome; passoMusica=0; proximaNota=agora+.05; }
+  const n = estado==='jogo' ? 1+Math.max(0,(ritmoAtual-RITMO.inicio)/RITMO.porNivel) : 1, agora = audio.currentTime;
+  let nome = chefe && !chefe.morrendo ? 'tensa' : estado!=='jogo' ? 'normal' : chovendo() ? 'chuva' : n>=RITMO.musicaIntensa ? 'intensa' : 'normal';
+  if((faixa==='normal'&&nome==='intensa'||faixa==='intensa'&&nome==='normal') && passoMusica%32) nome = faixa;   // troca só no fim da frase
+  const m = MUSICAS[nome];
+  if(faixa!==nome){ faixa=nome; passoMusica=0; proximaNota=Math.max(proximaNota,agora+.05); if(proximaNota>agora+.3) proximaNota=agora+.05; }
   if(proximaNota<agora) proximaNota=agora+.02;
-  const dur = 30/(m.bpm*(chefe?.furia?1.18:1)), hz = n=>440*2**((n-69)/12);
+  const bpm = nome==='chuva' ? m.bpm : nome==='tensa' ? Math.min(RITMO.pragaMax,RITMO.pragaInicio+(n-1)*RITMO.pragaPorNivel)*(chefe?.furia?1.15:1) : Math.min(RITMO.musicaMax,RITMO.musicaInicio+(n-1)*RITMO.musicaPorNivel);
+  const dur = 30/bpm, hz = n=>440*2**((n-69)/12), alegre = nome==='normal';
   while(proximaNota<agora+.12){
     const i = passoMusica++%32, t = proximaNota-agora;
+    // No tema alegre os instrumentos entram aos poucos: viola e baixo, segunda voz, chocalho, bumbo
     if(m.melodia[i]) bipe(hz(m.melodia[i]),hz(m.melodia[i]),dur*1.3,m.onda,.016,t);
-    if(m.tercas[i])  bipe(hz(m.tercas[i]),hz(m.tercas[i]),dur*1.1,m.onda,.009,t);
-    if(m.baixo[i])   bipe(hz(m.baixo[i]),hz(m.baixo[i]),dur*1.2,nome==='tensa'?'sawtooth':'triangle',nome==='tensa'?.035:.05,t);
-    if(m.bumbo && i%m.bumbo===0) bipe(130,38,.16,'sine',.14,t);
+    if(m.tercas[i] && (!alegre || n>=2)) bipe(hz(m.tercas[i]),hz(m.tercas[i]),dur*1.1,m.onda,.009,t);
+    if(m.baixo[i]) bipe(hz(m.baixo[i]),hz(m.baixo[i]),dur*1.2,nome==='tensa'?'sawtooth':'triangle',nome==='tensa'?.035:.05,t);
+    if(nome!=='chuva' && (nome!=='normal' || n>=3.5) && i%2) bipe(7200,5200,.03,'square',.006,t);
+    if(m.bumbo ? i%m.bumbo===0 : alegre && n>=5 && i%8===0) bipe(130,38,.16,'sine',.14,t);
+    if((nome==='intensa'||alegre&&n>=5) && i%8===4) bipe(900,180,.07,'sawtooth',.02,t);
     proximaNota += dur;
   }
 }
@@ -622,16 +643,20 @@ const multiplicador = () => Math.min(PONTOS.multiplicadorMax, 1+Math.floor(seque
 /* ---------- Ciclo de 15 ondas ---------- */
 const ciclo = () => Math.floor((onda-1)/CICLO.ondas), posCiclo = () => (onda-1)%CICLO.ondas+1;
 const chovendo = () => onda>CICLO.ondas && posCiclo()<=CICLO.chuva;
+const avancoOnda = () => chefe || !grupo?.daOnda || !inimigos?.length && !grupo.resta ? 0 : 1-(inimigos.length+grupo.resta)/grupo.daOnda;
 function nivel(){
-  const c = ciclo(), p = (posCiclo()-1)/(CICLO.ondas-1);
+  const c = ciclo(), p = Math.min(1,(posCiclo()-1+avancoOnda()*.9)/(CICLO.ondas-1));   // sobe também dentro da onda
   const de = c ? Math.min(CICLO.medioMax,CICLO.nivelMedio+(c-1)*CICLO.medioPorCiclo) : CICLO.nivelInicio;
   return de+(Math.min(CICLO.fimMax,CICLO.nivelFim+c*CICLO.fimPorCiclo)-de)*p**CICLO.curva;
 }
 function ondasAtePraga(){ const p = posCiclo(); return (CICLO.pragas.find(x=>x>=p) ?? CICLO.ondas+CICLO.pragas[0])-p; }
+let ritmoAtual = RITMO.inicio;           // segue o nível suavemente
+const ritmoAlvo = () => Math.min(RITMO.max,RITMO.inicio+(nivel()-1)*RITMO.porNivel);
 let ordemPragas = [];
 const embaralhar = l => { l=[...l]; for(let i=l.length-1;i>0;i--){ const k=Math.floor(Math.random()*(i+1)); [l[i],l[k]]=[l[k],l[i]]; } return l; };
 
 function iniciarPartida(){
+  grupo = null; ritmoAtual = RITMO.inicio;
   j = { id:ORDEM[escolhido], x:L/2, y:A-22, vidas:JOGADOR.vidas, inv:1, recarga:0, alterna:0, andando:false };
   inimigos=[]; balas=[]; balasInimigas=[]; efeitos=[]; onda=0; pontos=0; acertos=0; sequencia=0; tremor=0; chefe=null; enfezado=0;
   estado='jogo'; arrasto=null; proximaOnda();
@@ -640,18 +665,28 @@ function iniciarPartida(){
 
 function proximaOnda(){
   onda++; espera = ONDAS.intervalo; tTiro = 1; tMergulho = 3; balasInimigas = [];
-  if(posCiclo()===1) ordemPragas = ciclo() ? embaralhar(CHEFES.grupos.flat()) : CHEFES.grupos.flatMap(g=>embaralhar(g).slice(0,2));
+  if(posCiclo()===1) ordemPragas = ciclo() ? embaralhar(CHEFES.grupos.flat()) : CHEFES.grupos.map(g=>embaralhar(g)[0]);
   if(CICLO.pragas.includes(posCiclo())) return chamarChefe();
+  inimigos = [];
+  const total = Math.min(ONDAS.inimigosMax, Math.round(ONDAS.inimigosInicio+(nivel()-1)*ONDAS.inimigosPorOnda)), extra = Math.round(total*ONDAS.reforco);
+  montarTurma(total,0); grupo.resta = extra; grupo.daOnda = total+extra;
+  SOM.onda();
+}
+
+/** Cria uma formação. A onda tem duas: a principal e o reforço. */
+function montarTurma(total,giro){
   const outros = ORDEM.filter(id=>id!==j.id);                // inimigos = os outros três personagens
-  const total = Math.min(ONDAS.inimigosMax, Math.round(ONDAS.inimigosInicio+(nivel()-1)*ONDAS.inimigosPorOnda));
-  const linhas = Math.max(total<12?2:3, Math.ceil(total/ONDAS.colunasMax));
-  grupo = { x:L/2, y:-linhas*26, alvoY:48, dir:onda%2?1:-1, total };
+  const linhas = Math.max(total<12?2:3, Math.ceil(total/ONDAS.colunasMax)), daOnda = grupo?.daOnda;
+  grupo = { x:L/2, y:-linhas*26, alvoY:48, dir:(onda+giro)%2?1:-1, total, resta:0, daOnda };
   let feitos = 0;
   for(let l=0;l<linhas;l++){
-    const n = Math.ceil((total-feitos)/(linhas-l)), id = outros[(l+onda)%3]; feitos += n;
+    const n = Math.ceil((total-feitos)/(linhas-l)), id = outros[(l+onda+giro)%3]; feitos += n;
     for(let c=0;c<n;c++) inimigos.push({ id, ox:(c-(n-1)/2)*25, oy:l*26, x:0, y:-40, vida:PERSONAGENS[id].vida, fase:c*.8+l, modo:'formacao', pisca:0 });
   }
-  SOM.onda();
+}
+function chamarReforco(){
+  montarTurma(grupo.resta,1); tTiro = 1; tMergulho = 2.5;
+  efeitos.push({ x:L/2, y:120, vx:0, vy:-10, t:1.4, txt:'CHEGOU REFORÇO!' }); bipe(392,523,.12); bipe(523,659,.12,'square',.04,.12);
 }
 
 /* ---------- Armas do jogador ---------- */
@@ -974,8 +1009,9 @@ function atualizarChefe(dt){
 }
 
 function atualizar(dt){
+  if(estado==='jogo'){ ritmoAtual += (ritmoAlvo()-ritmoAtual)*Math.min(1,dt*.5); dt *= ritmoAtual; }
   relogio += dt;
-  if(!semMovimento || estado==='jogo') rolagem = (rolagem+VEL_FUNDO*dt)%alturaFundo;
+  if(!semMovimento || estado==='jogo') rolagem = (rolagem+VEL_FUNDO*(estado==='jogo'?1+(ritmoAtual-RITMO.inicio)/RITMO.porNivel*RITMO.fundoPorNivel:1)*dt)%alturaFundo;
   if(estado==='fim') tempoFim+=dt;
   // Anoitece quando o chefão é anunciado e amanhece quando ele cai
   const sombrio = !!chefe && !chefe.morrendo;
@@ -1038,7 +1074,7 @@ function atualizar(dt){
     if(seiva){ balasInimigas.splice(balasInimigas.indexOf(seiva),1); enfezado=CHEFES.enfezado; efeitos.push({x:j.x,y:j.y-8,vx:0,vy:-20,t:1,txt:'ENFEZADO!'}); bipe(400,120,.35,'triangle',.08); }
     if(corpo || esbarrou || furou || balasInimigas.some(b=>b.tipo!=='seiva' && perto(b,j,8,10))) perderVida();
   }
-  if(estado==='jogo' && !inimigos.length && !chefe) proximaOnda();
+  if(estado==='jogo' && !inimigos.length && !chefe) grupo?.resta ? chamarReforco() : proximaOnda();
 }
 
 /* ---------- Ranking geral (entra só com o @ do Instagram) ---------- */
@@ -1359,7 +1395,7 @@ function desenharJogo(){
     texto(DICAS_CHEFES[chefe.id],L/2,208,{alinha:.5});
   }else if(estado==='jogo' && espera>0){
     texto('ONDA '+onda,L/2,150,{esc:3,alinha:.5,cor:'#ffd23c',sombra:'#8f1d16'});
-    texto(grupo.total+' INIMIGOS NO TALHÃO',L/2,184,{alinha:.5});
+    texto(grupo.daOnda+' INIMIGOS NO TALHÃO',L/2,184,{alinha:.5});
     const falta = ondasAtePraga();
     if(chovendo()) texto(posCiclo()===1?'CHUVA BOA! RESPIRE UM POUCO':'A CHUVA CONTINUA',L/2,202,{alinha:.5,cor:'#a8dcff'});
     else texto(falta===1?'PRAGA NA PRÓXIMA ONDA!':'PRAGA EM '+falta+' ONDAS',L/2,202,{alinha:.5,cor:falta===1?'#ff7a5a':'#ffd23c'});

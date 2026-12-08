@@ -28,7 +28,7 @@ A cada 8 acertos o multiplicador de pontos sobe, até x8. Perdeu uma vida, volta
 
 ## Chefões
 
-O jogo anda em ciclos de 15 ondas. As pragas vêm em duplas, nas ondas 5 e 6, 10 e 11, 14 e 15, com cenário sombrio e música tensa. Cada partida sorteia duas de cada grupo:
+O jogo anda em ciclos de 15 ondas. Uma praga aparece a cada 5 ondas, com cenário sombrio e música tensa. Cada partida sorteia uma de cada grupo, e o ritmo do jogo e da música acelera aos poucos:
 
 | Grupo | Praga | Dica |
 |---|---|---|
