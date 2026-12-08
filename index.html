@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Morcegagem Game</title>
-<meta name="claude:search" content="Jogo retrô de tiro vertical (shoot 'em up) com tema de agronegócio. O jogador escolhe Produtor Rural, RTV, RC ou ATV e enfrenta ondas dos outros personagens com soja, milho, talões de pedidos e bandeirinhas de campo. Pixel art com fazenda, lavoura, celeiro e gado Nelore rolando ao fundo. A cada três ondas surge um chefão, Lagarta ou Percevejo gigante, com cenário sombrio e música tensa. Quem entra com o @ do Instagram aparece no ranking geral. Lembra Space Invaders, River Raid e Demon Attack.">
+<meta name="claude:search" content="Jogo retrô de tiro vertical (shoot 'em up) com tema de agronegócio. O jogador escolhe Produtor Rural, RTV, RC ou ATV e enfrenta ondas dos outros personagens com soja, milho, talões de pedidos e bandeirinhas de campo. Pixel art com fazenda, lavoura, celeiro e gado Nelore rolando ao fundo. Nove pragas gigantes surgem em duplas de ondas, com cenário sombrio e música tensa, e a cada 15 ondas cai uma chuva de alívio. Quem entra com o @ do Instagram aparece no ranking geral. Lembra Space Invaders, River Raid e Demon Attack.">
 <link rel="artifact-thumbnail" href="thumb.png">
 <meta name="description" content="Jogo retrô de tiro com tema de agronegócio: escolha Produtor Rural, RTV, RC ou ATV e enfrente os outros no talhão.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -110,18 +110,18 @@ const JOGADOR = {
 const PONTOS = {
   produtor: 30, rtv: 20, rc: 25, atv: 15,   // valor base de cada personagem
   lagartinha: 10, percevejinho: 15,         // crias dos chefões
-  lagarta: 500, percevejo: 700,             // chefões (também usam o multiplicador)
+  lagarta: 500, percevejo: 700, cigarrinha: 800, mosca: 900, bicudo: 1000, nematoide: 1200, vaquinha: 600, cartucho: 850, acaro: 1100,   // pragas (também usam o multiplicador)
   mergulho: 2,              // fator extra ao acertar um inimigo em mergulho
   acertosPorNivel: 8,       // a cada 8 acertos o multiplicador sobe 1
   multiplicadorMax: 8,      // volta para x1 ao perder uma vida
 };
 
 const ONDAS = {
-  inimigosInicio: 8,        // quantidade na onda 1
-  inimigosPorOnda: 2,       // quantos entram a mais por onda
+  inimigosInicio: 6,        // quantidade na onda 1
+  inimigosPorOnda: 2,       // quantos entram a mais por nível
   inimigosMax: 28,
   colunasMax: 7,
-  velocidadeInicio: 20,     // velocidade lateral da formação
+  velocidadeInicio: 16,     // velocidade lateral da formação
   velocidadePorOnda: 5,
   velocidadeMax: 85,
   pressaPoucos: 0.9,        // aceleração extra quando restam poucos inimigos
@@ -130,30 +130,42 @@ const ONDAS = {
 };
 
 const ATAQUE = {
-  tiroInicio: 1.5,          // intervalo entre tiros inimigos na onda 1
-  tiroMenosPorOnda: 0.12,
+  tiroInicio: 1.9,          // intervalo entre tiros inimigos na onda 1
+  tiroMenosPorOnda: 0.15,
   tiroMin: 0.35,
   balasInicio: 3,           // máximo de tiros inimigos na tela (+1 por onda)
   balasMax: 11,
   velBala: 85,              // velocidade dos tiros inimigos
   velBalaPorOnda: 5,
   velBalaMax: 150,
-  mergulhoInicio: 5,        // intervalo entre mergulhos na onda 1
-  mergulhoMenosPorOnda: 0.4,
+  mergulhoInicio: 6.5,        // intervalo entre mergulhos na onda 1
+  mergulhoMenosPorOnda: 0.5,
   mergulhoMin: 1.3,
   velMergulho: 95,
   velMergulhoPorOnda: 5,
   velMergulhoMax: 160,
 };
 
+/* O jogo anda em ciclos de 15 ondas. A dificuldade é um "nível": todos os valores
+   "PorOnda" acima crescem com ele. No primeiro ciclo vai de fácil a difícil; depois
+   da chuva recomeça no médio e sobe um pouco mais alto que no ciclo anterior. */
+const CICLO = {
+  ondas: 15,
+  pragas: [5,6, 10,11, 14,15],   // ondas do ciclo com praga, sempre em dupla
+  chuva: 3,                      // quantas ondas dura a chuva no começo de cada novo ciclo
+  nivelInicio: 1, nivelFim: 10, curva: 1.35,   // primeiro ciclo (curva maior = começo mais calmo)
+  nivelMedio: 4, medioPorCiclo: .8, medioMax: 8,
+  fimPorCiclo: 2, fimMax: 16,
+};
+
 const CHEFES = {
-  aCada: 3,                 // um chefão a cada 3 ondas (use 1 para testar logo de cara)
-  ordem: ['lagarta','percevejo'],           // eles se alternam
+  // Cada dupla do 1º ciclo sorteia 2 das 3 pragas do seu grupo; depois da chuva vale qualquer uma
+  grupos: [['lagarta','percevejo','vaquinha'], ['cigarrinha','mosca','cartucho'], ['bicudo','nematoide','acaro']],
   aviso: 3.2,               // tempo do alerta, enquanto anoitece
-  vida: 60,                 // resistência do primeiro chefão
-  fatorVida: { lagarta:1, percevejo:.6 },    // o percevejo é mais difícil de acertar
-  vidaPorChefe: 15,         // quanto cada novo chefão aguenta a mais
-  vidaMax: 200,
+  vida: { lagarta:38, percevejo:28, cigarrinha:22, mosca:48, bicudo:26, nematoide:48, vaquinha:17, cartucho:19, acaro:46 },
+  ritmoEstreia: .72,        // a primeira dupla da partida ataca mais devagar
+  vidaPorCiclo: .35,        // 35% a mais de vida a cada ciclo
+  vidaMaxFator: 3,
   furia: 0.5,               // com metade da vida ele fica furioso
   ritmoFuria: 1.4,          // ataques e movimento mais rápidos na fúria
   tiro: 1.7,                // intervalo entre ataques
@@ -163,9 +175,19 @@ const CHEFES = {
   bote: 4.5,                // intervalo entre botes do percevejo
   miraBote: 0.75,           // tempo tremendo antes do bote (chance de fugir)
   velBote: 230,
+  pouso: 1.5,               // cigarrinha: tempo parada entre os saltos (é quando dá para acertar)
+  enfezado: 3,              // cigarrinha: quanto dura a lentidão
+  lentidao: .45,            // velocidade do jogador enfezado (45% do normal)
+  fumagina: 7,              // mosca-branca: intervalo entre manchas escuras
+  tonto: 2.8,               // bicudo: tempo sem defesa depois da investida
+  foraDaTerra: 2.6,         // nematoide: tempo exposto
+  noCartucho: 2.1,          // lagarta-do-cartucho: tempo fora da planta
+  teia: 6,                  // ácaro: quanto dura cada teia no chão
+  raiz: 1,                  // nematoide: aviso antes de furar o chão sob o jogador
   vidaDevolvida: 1,         // vidas recuperadas ao vencer (sem passar do inicial)
 };
-const NOMES_CHEFES = { lagarta:'LAGARTA GIGANTE', percevejo:'PERCEVEJO GIGANTE' };
+const NOMES_CHEFES = { lagarta:'LAGARTA GIGANTE', percevejo:'PERCEVEJO GIGANTE', cigarrinha:'CIGARRINHA-DO-MILHO', mosca:'MOSCA-BRANCA', bicudo:'BICUDO', nematoide:'NEMATOIDE', vaquinha:'VAQUINHA', cartucho:'LAGARTA-DO-CARTUCHO', acaro:'ÁCARO-RAJADO' };
+const DICAS_CHEFES = { lagarta:'ATIRE SEM PARAR', percevejo:'FUJA DA MARCA VERMELHA', cigarrinha:'ACERTE QUANDO ELA POUSAR', mosca:'QUANTO MAIS TIRO, MAIS MOSCA', bicudo:'SÓ LEVA DANO QUANDO FICA TONTO', nematoide:'ESPERE ELE SAIR DA TERRA', vaquinha:'ACOMPANHE O VAIVÉM DELA', cartucho:'DE QUAL PÉ DE MILHO ELA SAI?', acaro:'A TEIA PRENDE, SAIA LOGO DELA' };
 
 // Endereço que guarda o ranking (Google Apps Script). Vazio = jogo sem ranking.
 const URL_RANKING = 'https://script.google.com/macros/s/AKfycbxl1uTlx44FmvN0Jfu0w3Ko0IN335YPoOvfHFdQOrGvzF9L0dYNGw_GlGYAoIvIPd4_/exec';
@@ -227,6 +249,8 @@ const ARTE = {
   gosma:    { px:['.qqqq.','qQQqqq','qQqqqq','qqqqGq','qqqGGq','.qqqq.'] },
   ferrao:   { px:['.Q.','.Q.','QyQ','.y.','.y.','.o.','.o.','.x.'] },
   nuvem:    { px:['..qqq..q.','.qQQqqqqq','qqQqqqGqq','qqqqqGGqq','.qqGqqqq.','..qq.qq..'] },
+  seiva:    { px:['..y..','.yQy.','yQyyy','yyyyo','.yyo.'] },
+  algodao:  { px:['.ww.ww.','wwwwwww','wwwwwpw','.wwwpp.','wwwwwpw','.wwnww.','...n...'] },
   // Crias dos chefões
   lagartinha:   { px:['..gg...','.gGGg..','..gGGg.','..gGGg.','.gGGg..','.gGGg..','..gGGg.','..ooo..','.oxoxo.','..ooo..'] },
   percevejinho: { px:['...zzz...','..zZZZz..','..zZZZz..','z.zzZzz.z','.zzzzzzz.','..zzzzz..','.z.zzz.z.','z..xzx..z','....z....'] },
@@ -270,12 +294,13 @@ function montar(nome, contorno='#23140e', passo=0, chapado=null){
 const SPR = {};
 for(const id of ORDEM) SPR[id] = { quadros:[montar(id,undefined,1),montar(id,undefined,2)], parado:montar(id), branco:montar(id,'#fff',0,'#fff') };
 const TIRO = {}, TIRO_INIMIGO = {};          // tiros inimigos têm contorno vermelho
-for(const id of ['milho','soja','talaoRTV','talaoRC','bandeira','gosma','ferrao','nuvem']){ TIRO[id]=montar(id); TIRO_INIMIGO[id]=montar(id,'#d4001c'); }
+for(const id of ['milho','soja','talaoRTV','talaoRC','bandeira','gosma','ferrao','nuvem','seiva','algodao']){ TIRO[id]=montar(id); TIRO_INIMIGO[id]=montar(id,'#d4001c'); }
 for(const id of ['lagartinha','percevejinho']){
   const a = montar(id,'#d4001c'), b = novoCanvas(a.width,a.height), g = b.getContext('2d');
   g.translate(a.width,0); g.scale(-1,1); g.drawImage(a,0,0);      // segundo quadro: espelhado
   SPR[id] = { quadros:[a,b], parado:a, branco:silhueta(a,'#fff') };
 }
+TIRO_INIMIGO.seiva = montar('seiva','#a020e0');       // roxo: não tira vida, só deixa lento
 const BOI = montar('boi','#4a3a2c'), BOI_NOITE = montar('boi','#12081c',0,'#6b5f86');
 
 /* =====================================================================
@@ -436,6 +461,33 @@ for(const t of TRECHOS){
   t.base = alturaFundo; alturaFundo += t.total;
   t.bois = t.bois.map(([x,y],i)=>({x,y,fase:i*2.1,vira:i%2}));
 }
+// Detalhes de cada praga sobre o cenário sombrio (azulejo de 256 px, que encaixa na rolagem)
+const azulejo = pintar => { const c=novoCanvas(L,256); pintar(c.getContext('2d')); return c; };
+const TEMAS = {
+  cigarrinha: { cor:'rgba(150,120,10,.22)', img:azulejo(g=>{ for(let i=0;i<70;i++){ const x=sorte(L-10),y=sorte(240); ret(g,i%3?'#8a7a1c':'#8a2c3a',x+3,y,1,11); ret(g,i%3?'#b8a028':'#a83a4a',x,y+3,3,1); ret(g,i%3?'#b8a028':'#a83a4a',x+4,y+6,4,1); } }) },   // milho enfezado
+  mosca:      { cor:'rgba(200,210,230,.13)', img:azulejo(g=>{ for(let i=0;i<260;i++) ret(g,'rgba(235,240,255,.5)',sorte(L),sorte(255),i%4?1:2,1); for(let i=0;i<14;i++) bola(g,'rgba(8,6,14,.4)',sorte(L),14+sorte(226),8); }) },
+  bicudo:     { cor:'rgba(40,20,10,.25)', img:azulejo(g=>{ for(let i=0;i<46;i++){ const x=sorte(L-8),y=sorte(244); ret(g,'#3a2a20',x+3,y+5,1,6); bola(g,'#8f8aa0',x+3,y+3,3); ret(g,'#b8b4c8',x+2,y+1,2,2); } }) },            // algodoal à noite
+  vaquinha:   { cor:'rgba(60,110,10,.2)', img:azulejo(g=>{ for(let i=0;i<34;i++){ const x=sorte(L-16),y=sorte(236); bola(g,'#3f6a22',x+6,y+6,6); ret(g,'#5a8a30',x+6,y+1,1,11); for(let k=0;k<4;k++) bola(g,'#1c1426',x+2+sorte(8),y+2+sorte(8),1); } }) },     // folhas furadas
+  cartucho:   { cor:'rgba(20,70,20,.25)', img:azulejo(g=>{ for(let i=0;i<60;i++){ const x=sorte(L-10),y=sorte(240); ret(g,'#2f5a22',x+4,y,2,12); ret(g,'#4a7a30',x,y+3,4,2); ret(g,'#4a7a30',x+6,y+5,4,2); ret(g,'#8a7a3a',x+3,y+9,3,1); } }) },
+  acaro:      { cor:'rgba(90,40,20,.2)', img:azulejo(g=>{ g.strokeStyle='rgba(225,220,245,.28)'; g.lineWidth=1; for(let i=0;i<9;i++){ const x=sorte(L),y=40+sorte(176); for(let k=0;k<8;k++){ const a=k*.785; g.beginPath(); g.moveTo(x,y); g.lineTo(x+Math.cos(a)*26,y+Math.sin(a)*26); g.stroke(); } for(const q of [9,17,25]){ g.beginPath(); for(let k=0;k<=8;k++) g.lineTo(x+Math.cos(k*.785)*q,y+Math.sin(k*.785)*q); g.stroke(); } } }) },
+  nematoide:  { cor:'rgba(110,20,0,.25)', img:azulejo(g=>{ for(let i=0;i<16;i++){ let x=sorte(L),y=sorte(200); for(let k=0;k<22;k++){ ret(g,'#0c0408',x,y,3,2); if(k%3===0) ret(g,'#7a2410',x,y+2,2,1); x+=sorte(5)-2.5; y+=sorte(3); } } }) },   // chão rachado
+};
+let tema = null, chuva = 0;              // chuva: 0 a 1
+const GOTAS = Array.from({length:110},(_,i)=>({x:sorte(L+60),y:sorte(A),v:330+sorte(190),n:4+sorte(7)}));
+function desenharChuva(){
+  if(chuva<=0) return;
+  ctx.fillStyle=`rgba(40,60,90,${.36*chuva})`; ctx.fillRect(0,0,L,A);
+  const t = semMovimento?0:relogio;
+  for(let i=0;i<9;i++){                  // poças que acompanham a rolagem
+    const y=(i*97+rolagem)%(A+20)-10, x=(i*71)%210; ctx.fillStyle=`rgba(150,190,220,${.28*chuva})`; ctx.fillRect(x,y,26,5); ctx.fillRect(x+5,y-2,15,9);
+    if(Math.floor(t*6+i)%3===0){ ctx.fillStyle=`rgba(230,245,255,${.6*chuva})`; ctx.fillRect(x+8+(i%3)*4,y,5,1); }
+  }
+}
+function desenharGotas(){
+  if(chuva<=0) return;
+  const t = semMovimento?0:relogio; ctx.fillStyle=`rgba(190,220,245,${.5*chuva})`;
+  for(const g of GOTAS){ const y=(g.y+t*g.v)%(A+20)-10, x=(g.x-y*.18+L+60)%(L+60)-20; ctx.fillRect(x,y,1,g.n); }
+}
 let rolagem = 0, treva = 0, raio = 0, proximoRaio = 3;   // treva: 0 = dia, 1 = noite de chefão
 function desenharFundo(){
   for(const t of TRECHOS){
@@ -455,7 +507,14 @@ function desenharFundo(){
     }
   }
   ctx.fillStyle=`rgba(14,30,12,${.24*(1-treva)})`; ctx.fillRect(0,0,L,A);   // escurece para destacar a ação
+  desenharChuva();
+  if(raio>0 && !semMovimento && treva<=0){ ctx.fillStyle=`rgba(225,235,255,${raio*1.3})`; ctx.fillRect(0,0,L,A); }
   if(treva<=0) return;
+  if(tema){
+    ctx.globalAlpha=treva; ctx.fillStyle=tema.cor; ctx.fillRect(0,0,L,A);
+    for(let y=rolagem%256-256;y<A;y+=256) ctx.drawImage(tema.img,0,y);
+    ctx.globalAlpha=1;
+  }
   // Neblina em faixas e relâmpagos
   const anda = semMovimento?0:relogio;
   for(let i=0;i<9;i++){
@@ -498,10 +557,25 @@ const MUSICAS = {
     tercas: [0,0,0,0,56,0,57,0,0,0,0,0,62,0,61,0,0,0,0,0,56,0,57,0,68,67,66,65,64,63,62,61],
     baixo:  [38,38,50,38,39,38,50,39,38,38,50,38,44,43,41,39,38,38,50,38,39,38,50,39,36,36,37,37,38,38,39,39] },
 };
+MUSICAS.chuva = { bpm:88, onda:'triangle',       // calma, para respirar
+  melodia:[72,0,0,71,0,0,67,0,69,0,0,67,0,0,64,0,65,0,0,64,0,0,60,0,62,0,64,0,62,0,0,0],
+  tercas: [60,64,67,64,60,64,67,64,57,60,64,60,57,60,64,60,53,57,60,57,53,57,60,57,55,59,62,59,55,59,62,59],
+  baixo:  [48,0,0,0,0,0,0,0,45,0,0,0,0,0,0,0,41,0,0,0,0,0,0,0,43,0,0,0,0,0,0,0] };
+let ruidoChuva = null;
+function somDaChuva(){                   // chiado contínuo, com volume ligado à força da chuva
+  if(!audio || audio.state!=='running') return;
+  if(!ruidoChuva){
+    if(chuva<=0) return;
+    const b=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    const n=audio.createBufferSource(), f=audio.createBiquadFilter(); ruidoChuva=audio.createGain(); ruidoChuva.gain.value=0;
+    n.buffer=b; n.loop=true; f.type='lowpass'; f.frequency.value=2600; n.connect(f).connect(ruidoChuva).connect(audio.destination); n.start();
+  }
+  ruidoChuva.gain.setTargetAtTime(som && estado==='jogo' ? chuva*.035 : 0,audio.currentTime,.15);
+}
 let faixa = null, passoMusica = 0, proximaNota = 0;
 function tocarMusica(){                  // chamada a cada quadro; agenda as notas um pouco antes da hora
   if(!som || !audio || audio.state!=='running' || estado==='pausa' || estado==='fim'){ faixa=null; return; }
-  const nome = chefe && !chefe.morrendo ? 'tensa' : 'normal', m = MUSICAS[nome], agora = audio.currentTime;
+  const nome = chefe && !chefe.morrendo ? 'tensa' : estado==='jogo' && chovendo() ? 'chuva' : 'normal', m = MUSICAS[nome], agora = audio.currentTime;
   if(faixa!==nome){ faixa=nome; passoMusica=0; proximaNota=agora+.05; }
   if(proximaNota<agora) proximaNota=agora+.02;
   const dur = 30/(m.bpm*(chefe?.furia?1.18:1)), hz = n=>440*2**((n-69)/12);
@@ -526,25 +600,39 @@ let escolhido = 0, opcaoFim = 0, tempoFim = 0, recorde = 0, bateuRecorde = false
 // a chave mantém o nome antigo para não apagar recordes já salvos
 try{ recorde = +localStorage.getItem('talao-recorde') || 0; }catch{}
 let j, grupo, inimigos, balas, balasInimigas, efeitos, onda, pontos, acertos, sequencia, espera, tTiro, tMergulho, tremor;
+let enfezado = 0;                        // segundos restantes de lentidão (cigarrinha)
 let chefe = null;                        // chefão em cena, ou null
 
 const aleatorio = lista => lista[Math.floor(Math.random()*lista.length)];
 const limitar = (v,a,b) => Math.max(a,Math.min(b,v));
 const multiplicador = () => Math.min(PONTOS.multiplicadorMax, 1+Math.floor(sequencia/PONTOS.acertosPorNivel));
 
+/* ---------- Ciclo de 15 ondas ---------- */
+const ciclo = () => Math.floor((onda-1)/CICLO.ondas), posCiclo = () => (onda-1)%CICLO.ondas+1;
+const chovendo = () => onda>CICLO.ondas && posCiclo()<=CICLO.chuva;
+function nivel(){
+  const c = ciclo(), p = (posCiclo()-1)/(CICLO.ondas-1);
+  const de = c ? Math.min(CICLO.medioMax,CICLO.nivelMedio+(c-1)*CICLO.medioPorCiclo) : CICLO.nivelInicio;
+  return de+(Math.min(CICLO.fimMax,CICLO.nivelFim+c*CICLO.fimPorCiclo)-de)*p**CICLO.curva;
+}
+function ondasAtePraga(){ const p = posCiclo(); return (CICLO.pragas.find(x=>x>=p) ?? CICLO.ondas+CICLO.pragas[0])-p; }
+let ordemPragas = [];
+const embaralhar = l => { l=[...l]; for(let i=l.length-1;i>0;i--){ const k=Math.floor(Math.random()*(i+1)); [l[i],l[k]]=[l[k],l[i]]; } return l; };
+
 function iniciarPartida(){
   j = { id:ORDEM[escolhido], x:L/2, y:A-22, vidas:JOGADOR.vidas, inv:1, recarga:0, alterna:0, andando:false };
-  inimigos=[]; balas=[]; balasInimigas=[]; efeitos=[]; onda=0; pontos=0; acertos=0; sequencia=0; tremor=0; chefe=null;
+  inimigos=[]; balas=[]; balasInimigas=[]; efeitos=[]; onda=0; pontos=0; acertos=0; sequencia=0; tremor=0; chefe=null; enfezado=0;
   estado='jogo'; arrasto=null; proximaOnda();
   aviso.textContent = 'Partida iniciada com '+PERSONAGENS[j.id].nome;
 }
 
 function proximaOnda(){
   onda++; espera = ONDAS.intervalo; tTiro = 1; tMergulho = 3; balasInimigas = [];
-  if(onda%CHEFES.aCada===0) return chamarChefe();
+  if(posCiclo()===1) ordemPragas = ciclo() ? embaralhar(CHEFES.grupos.flat()) : CHEFES.grupos.flatMap(g=>embaralhar(g).slice(0,2));
+  if(CICLO.pragas.includes(posCiclo())) return chamarChefe();
   const outros = ORDEM.filter(id=>id!==j.id);                // inimigos = os outros três personagens
-  const total = Math.min(ONDAS.inimigosMax, ONDAS.inimigosInicio+(onda-1)*ONDAS.inimigosPorOnda);
-  const linhas = Math.max(onda<3?2:3, Math.ceil(total/ONDAS.colunasMax));
+  const total = Math.min(ONDAS.inimigosMax, Math.round(ONDAS.inimigosInicio+(nivel()-1)*ONDAS.inimigosPorOnda));
+  const linhas = Math.max(total<12?2:3, Math.ceil(total/ONDAS.colunasMax));
   grupo = { x:L/2, y:-linhas*26, alvoY:48, dir:onda%2?1:-1, total };
   let feitos = 0;
   for(let l=0;l<linhas;l++){
@@ -570,7 +658,7 @@ function atirar(){
 
 /* ---------- Armas dos inimigos ---------- */
 function tiroInimigo(e){
-  const v = Math.min(ATAQUE.velBalaMax, ATAQUE.velBala+(onda-1)*ATAQUE.velBalaPorOnda);
+  const v = Math.min(ATAQUE.velBalaMax, ATAQUE.velBala+(nivel()-1)*ATAQUE.velBalaPorOnda);
   const b = { x:e.x, x0:e.x, y:e.y+10, vx:0, vy:v, t:0 };
   if(e.id==='produtor') b.tipo = Math.random()<.5?'milho':'soja';
   if(e.id==='rtv'){ b.tipo='talaoRTV'; b.gira=6; b.vx=limitar((j.x-e.x)/Math.max(60,j.y-e.y)*v,-50,50); }   // mira no jogador
@@ -588,7 +676,9 @@ function particulas(x,y,cores,n=14){
   for(let i=0;i<n;i++){ const a=Math.random()*6.28, v=20+Math.random()*70; efeitos.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.5,cor:aleatorio(cores),r:1+Math.random()*2}); }
 }
 const CORES_POEIRA = { produtor:['#ffd23c','#e03a2c','#f4dfa4'], rtv:['#1f7cf0','#fff','#e2cc96'], rc:['#fff','#ffd23c','#e03a2c'], atv:['#ff8420','#ff4d1f','#e2cc96'],
-  lagartinha:['#b6f03c','#2f8a2a','#ff8420'], percevejinho:['#b0763a','#b6f03c','#6a4018'], lagarta:['#b6f03c','#6fce3c','#ff8420','#fff'], percevejo:['#b0763a','#ffd23c','#b6f03c','#fff'] };
+  lagartinha:['#b6f03c','#2f8a2a','#ff8420'], percevejinho:['#b0763a','#b6f03c','#6a4018'], lagarta:['#b6f03c','#6fce3c','#ff8420','#fff'], percevejo:['#b0763a','#ffd23c','#b6f03c','#fff'],
+  cigarrinha:['#f0e08a','#c8a83a','#fff'], mosca:['#fff','#dfe6ff','#ffe27a'], bicudo:['#8a6a50','#5a4030','#fff'], nematoide:['#f0b8a8','#a8512f','#fff'],
+  vaquinha:['#5fd02c','#ffe01c','#fff'], cartucho:['#a8825a','#6fce3c','#ffd23c'], acaro:['#e8a03a','#c83a1c','#fff'] };
 
 function acertar(e,dano){
   e.vida -= dano; e.pisca=.08;
@@ -602,7 +692,7 @@ function acertar(e,dano){
 }
 
 function perderVida(){
-  j.vidas--; j.inv=JOGADOR.invencivel; sequencia=0; tremor=.3; balasInimigas=[];
+  j.vidas--; j.inv=JOGADOR.invencivel; enfezado=0; sequencia=0; tremor=.3; balasInimigas=[];
   particulas(j.x,j.y,CORES_POEIRA[j.id],26); SOM.dano();
   if(j.vidas>0) return;
   estado='fim'; tempoFim=0; opcaoFim=0; bateuRecorde = pontos>recorde; SOM.fim();
@@ -616,7 +706,7 @@ const perto = (a,b,dx,dy) => Math.abs(a.x-b.x)<dx && Math.abs(a.y-b.y)<dy;
 function atualizarInimigos(dt){
   const vivos = inimigos.length;
   const pressa = 1+ONDAS.pressaPoucos*(1-vivos/grupo.total);
-  const vel = Math.min(ONDAS.velocidadeMax, ONDAS.velocidadeInicio+(onda-1)*ONDAS.velocidadePorOnda)*pressa;
+  const vel = Math.min(ONDAS.velocidadeMax, ONDAS.velocidadeInicio+(nivel()-1)*ONDAS.velocidadePorOnda)*pressa;
   // Formação: anda de lado, inverte e desce ao chegar na borda
   if(grupo.y<grupo.alvoY) grupo.y = Math.min(grupo.alvoY, grupo.y+(grupo.y<40?90:30)*dt);
   grupo.x += grupo.dir*vel*dt;
@@ -624,7 +714,7 @@ function atualizarInimigos(dt){
   if(xs.length && ((grupo.dir>0 && Math.max(...xs)>L-14) || (grupo.dir<0 && Math.min(...xs)<14))){ grupo.dir*=-1; grupo.alvoY+=ONDAS.descida; }
   grupo.x = limitar(grupo.x,-60,L+60);
 
-  const velM = Math.min(ATAQUE.velMergulhoMax, ATAQUE.velMergulho+(onda-1)*ATAQUE.velMergulhoPorOnda);
+  const velM = Math.min(ATAQUE.velMergulhoMax, ATAQUE.velMergulho+(nivel()-1)*ATAQUE.velMergulhoPorOnda);
   for(const e of inimigos){
     e.pisca -= dt;
     const casaX = limitar(grupo.x+e.ox+(e.id==='atv'?Math.sin(relogio*3+e.fase)*4:0),10,L-10), casaY = grupo.y+e.oy;
@@ -642,12 +732,12 @@ function atualizarInimigos(dt){
   }
   if(grupo.y<40) return;                                     // só atacam depois de entrar na tela
   if((tTiro-=dt)<=0){
-    tTiro = Math.max(ATAQUE.tiroMin, ATAQUE.tiroInicio-(onda-1)*ATAQUE.tiroMenosPorOnda)*(.7+Math.random()*.6);
+    tTiro = Math.max(ATAQUE.tiroMin, ATAQUE.tiroInicio-(nivel()-1)*ATAQUE.tiroMenosPorOnda)*(.7+Math.random()*.6);
     const aptos = inimigos.filter(e=>e.y>20 && e.y<A-110);
-    if(aptos.length && balasInimigas.length<Math.min(ATAQUE.balasMax,ATAQUE.balasInicio+onda-1)) tiroInimigo(aleatorio(aptos));
+    if(aptos.length && balasInimigas.length<Math.min(ATAQUE.balasMax,ATAQUE.balasInicio+nivel()-1)) tiroInimigo(aleatorio(aptos));
   }
   if((tMergulho-=dt)<=0){
-    tMergulho = Math.max(ATAQUE.mergulhoMin, ATAQUE.mergulhoInicio-(onda-1)*ATAQUE.mergulhoMenosPorOnda);
+    tMergulho = Math.max(ATAQUE.mergulhoMin, ATAQUE.mergulhoInicio-(nivel()-1)*ATAQUE.mergulhoMenosPorOnda);
     const prontos = inimigos.filter(e=>e.modo==='formacao' && e.y>20 && e.y<A-130), rcs = prontos.filter(e=>e.id==='rc');
     const e = aleatorio(rcs.length?rcs:prontos);             // o RC é quem mais parte para cima
     if(e){ e.modo='mergulho'; e.tm=0; }
@@ -656,16 +746,44 @@ function atualizarInimigos(dt){
 
 /* ---------- Chefões ---------- */
 function chamarChefe(){
-  const n = onda/CHEFES.aCada-1, id = CHEFES.ordem[n%CHEFES.ordem.length];
-  const vida = Math.round(Math.min(CHEFES.vidaMax, CHEFES.vida+n*CHEFES.vidaPorChefe)*CHEFES.fatorVida[id]);
-  chefe = { id, n, vida, total:vida, x:L/2, y:-40, t:0, tTiro:2, tCria:3.5, tBote:CHEFES.bote, modo:'paira', pisca:0, ataques:0, furia:false, morrendo:0, partes:[] };
-  // A lagarta tem cabeça e 8 gomos; o percevejo é um corpo só. "r" é o raio de acerto.
-  chefe.partes = id==='lagarta' ? Array.from({length:9},(_,i)=>({x:L/2,y:-40-i*14,r:i?10:13})) : [{x:L/2,y:-40,r:21}];
+  const c = ciclo(), k = CICLO.pragas.indexOf(posCiclo()), id = ordemPragas[k%ordemPragas.length];
+  const fator = Math.min(CHEFES.vidaMaxFator,1+c*CHEFES.vidaPorCiclo), vida = Math.round(CHEFES.vida[id]*fator);
+  chefe = { id, n:c*2, vida, total:vida, x:L/2, y:-40, t:0, tTiro:2, tCria:3.5, tBote:CHEFES.bote, modo:'paira', pisca:0, ataques:0, furia:false, morrendo:0, partes:[], manchas:[], raizes:[], teias:[] };
+  tema = TEMAS[id]||null;
+  // "r" é o raio de acerto. A lagarta tem cabeça e 8 gomos; a mosca-branca é um enxame; as outras são um corpo só.
+  if(id==='lagarta') chefe.partes = Array.from({length:9},(_,i)=>({x:L/2,y:-40-i*14,r:i?10:13}));
+  else if(id==='mosca'){
+    chefe.partes = [-70,0,70].map((dx,i)=>novaMosca(L/2+dx,-30-i*12,3,fator));
+    chefe.vida = chefe.total = chefe.partes.reduce((t,m)=>t+vidaMosca(m.tam,fator),0); chefe.fator = fator;
+  }else chefe.partes = [{x:L/2,y:-40,r:{percevejo:21,cigarrinha:17,bicudo:20,nematoide:15,vaquinha:19,cartucho:15,acaro:17}[id]}];
+  if(id==='vaquinha'){ chefe.vx=(Math.random()<.5?-1:1)*66; chefe.vy=46; }
+  if(id==='cartucho'){ chefe.modo='dentro'; chefe.pe=1; chefe.tBote=1; chefe.x=L/2; chefe.y=100; }
+  if(id==='acaro'){ chefe.tBote=1.5; chefe.tCria=2.5; }
+  if(id==='bicudo') chefe.tBote = 2.2;
+  if(id==='nematoide'){ chefe.modo='terra'; chefe.y=110; chefe.tBote=1.6; chefe.tCria=4; }
+  if(id==='cigarrinha') chefe.tBote = 1;
   espera = CHEFES.aviso; SOM.alerta();
   aviso.textContent = 'Perigo! '+NOMES_CHEFES[id];
 }
+// Mosca-branca: cada uma se divide em duas menores quando cai (tam 3, 2, 1)
+const VIDA_MOSCA = {3:6,2:3,1:1};
+const vidaMosca = (tam,f) => Math.round(VIDA_MOSCA[tam]*f)+(tam>1?2*vidaMosca(tam-1,f):0);
+const novaMosca = (x,y,tam,f) => { const a=Math.random()*6.28; return { x, y, tam, r:[0,8,11,16][tam], vida:Math.round(VIDA_MOSCA[tam]*f), vx:Math.cos(a)*(70-tam*12), vy:Math.abs(Math.sin(a))*(60-tam*10)+10, fase:a, pisca:0 }; };
 
-function ferirChefe(dano,b){
+/** Só leva tiro quem está exposto: cigarrinha no chão, bicudo tonto, nematoide fora da terra. */
+const PES = [46,120,194];                // os três pés de milho da lagarta-do-cartucho
+const exposto = c => c.id==='cartucho' ? c.modo==='fora' : c.id==='cigarrinha' ? c.modo!=='salto' : c.id==='bicudo' ? c.modo==='tonto' : c.id==='nematoide' ? c.modo==='fora' : true;
+/** Se encostar, machuca? */
+const perigoso = c => c.id==='nematoide' || c.id==='cartucho' ? c.modo==='fora' : c.id==='cigarrinha' ? c.modo!=='salto' : true;
+
+function ferirChefe(dano,b,parte){
+  if(chefe.id==='mosca' && parte){
+    dano = Math.min(dano,parte.vida); parte.vida -= dano; parte.pisca = .08;
+    if(parte.vida<=0){
+      particulas(parte.x,parte.y,CORES_POEIRA.mosca,10); chefe.partes.splice(chefe.partes.indexOf(parte),1);
+      if(parte.tam>1) for(const l of [-1,1]){ const m=novaMosca(parte.x+l*8,parte.y,parte.tam-1,chefe.fator); m.vx=l*Math.abs(m.vx)+l*15; chefe.partes.push(m); }
+    }
+  }
   chefe.vida -= dano; chefe.pisca = .07; particulas(b.x,b.y,CORES_POEIRA[chefe.id],3); bipe(190,120,.05,'square',.03);
   if(!chefe.furia && chefe.vida<=chefe.total*CHEFES.furia){ chefe.furia=true; tremor=.4; SOM.rugido(); }
   if(chefe.vida>0) return;
@@ -684,18 +802,116 @@ function porCria(id,x,y){
   if(inimigos.length<CHEFES.criasMax) inimigos.push({ id, x:limitar(x,12,L-12), y, vida:1, fase:Math.random()*6, modo:'cria', pisca:0 });
 }
 
+const irPara = (c,ax,ay,v) => { const d=Math.hypot(ax-c.x,ay-c.y), p=Math.min(d,v); if(d>0){ c.x+=(ax-c.x)/d*p; c.y+=(ay-c.y)/d*p; } return d<=v; };
+const mirar = c => limitar(Math.atan2(j.x-c.x,j.y-c.y),-.9,.9);
+const NOVAS_PRAGAS = {
+  /* Salta de um ponto a outro. No ar ninguém acerta; ao pousar, cospe seiva (roxa, deixa lento) e ferrões. */
+  cigarrinha(c,dt,ritmo,vel){
+    if(c.modo==='salto'){
+      c.s = Math.min(1,c.s+dt*ritmo/.6); c.x = c.x0+(c.x1-c.x0)*c.s; c.y = c.y0+(c.y1-c.y0)*c.s; c.alto = Math.sin(c.s*Math.PI)*46;
+      if(c.s>=1){
+        c.modo='pousada'; c.alto=0; c.tBote=CHEFES.pouso/(c.furia?1.2:1); c.ataques++; bipe(140,60,.1,'sine',.1);
+        const m=mirar(c);
+        if(c.ataques%3) for(const a of [-.3,0,.3]) tiroChefe('seiva',c.x,c.y+12,m+a,vel*.95);
+        else for(const a of c.furia?[-.45,-.15,.15,.45]:[-.2,.2]) tiroChefe('ferrao',c.x,c.y+14,m+a,vel*1.2,{ang:-(m+a)});
+      }
+    }else if((c.tBote-=dt)<=0){
+      c.modo='salto'; c.s=0; c.x0=c.x; c.y0=c.y; c.y1=70+Math.random()*110; bipe(260,900,.16,'square',.03);
+      do c.x1=28+Math.random()*(L-56); while(Math.abs(c.x1-c.x)<45);
+    }
+    c.partes[0].x=c.x; c.partes[0].y=c.y;
+  },
+  /* Enxame que se divide. De vez em quando solta fumagina, que escurece um pedaço da tela. */
+  mosca(c,dt,ritmo,vel){
+    for(const m of c.partes){
+      m.pisca-=dt; const fundo = [0,275,235,185][m.tam];
+      m.x+=(m.vx+Math.sin(relogio*5+m.fase)*28)*dt*ritmo; m.y+=(m.vy+Math.cos(relogio*4+m.fase)*20)*dt*ritmo;
+      if(m.x<m.r&&m.vx<0||m.x>L-m.r&&m.vx>0) m.vx*=-1;
+      if(m.y>fundo&&m.vy>0||m.y<50&&m.vy<0) m.vy*=-1;
+    }
+    for(const f of c.manchas) f.t-=dt;
+    c.manchas = c.manchas.filter(f=>f.t>0);
+    if((c.tTiro-=dt*ritmo)<=0){ c.tTiro=.85; const m=aleatorio(c.partes.filter(m=>m.y>30&&m.y<230)); if(m){ const a=limitar(Math.atan2(j.x-m.x,j.y-m.y),-.7,.7); tiroChefe(m.tam>1?'nuvem':'gosma',m.x,m.y+6,a,vel*.85,m.tam>1?{ginga:10}:{}); } }
+    if((c.tCria-=dt)<=0){ c.tCria=CHEFES.fumagina; c.manchas.push({x:50+Math.random()*140,y:170+Math.random()*90,t:3.6}); bipe(120,50,.4,'sine',.08); }
+  },
+  /* Blindado. Mira, investe até sair da tela, volta por cima e fica tonto: aí sim leva dano. */
+  bicudo(c,dt,ritmo,vel){
+    if(c.modo==='paira'){
+      irPara(c,L/2+Math.sin(c.t*1.3)*80,86,150*ritmo*dt);
+      if(c.y>60 && (c.tTiro-=dt*ritmo)<=0){ c.tTiro=1.3; for(const dx of c.furia?[-18,0,18]:[-14,14]) tiroChefe('algodao',c.x+dx,c.y+10,dx*.012,vel*.9,{gira:4}); bipe(200,120,.1,'square',.03); }
+      if(c.y>60 && (c.tBote-=dt*ritmo)<=0){ c.modo='mira'; c.tBote=CHEFES.miraBote; c.alvo=limitar(j.x,28,L-28); bipe(120,420,.6,'sawtooth',.05); }
+    }else if(c.modo==='mira'){ if((c.tBote-=dt)<=0) c.modo='bote'; }
+    else if(c.modo==='bote'){
+      c.x+=limitar(c.alvo-c.x,-190*dt,190*dt); c.y+=CHEFES.velBote*1.1*dt;
+      if(c.y>A+40){ c.y=-40; c.x=50+Math.random()*(L-100); c.modo='cai'; tremor=.3; bipe(90,35,.4,'sine',.16); }
+    }else if(c.modo==='cai'){ c.y+=190*dt; if(c.y>=120){ c.modo='tonto'; c.tBote=CHEFES.tonto; } }
+    else if((c.tBote-=dt)<=0){ c.modo='paira'; c.tBote=1.8; c.tTiro=.8; }
+    c.partes[0].x=c.x; c.partes[0].y=c.y;
+  },
+  /* Rebate nas bordas em diagonal, como bola de sinuca, e cospe em leque. */
+  vaquinha(c,dt,ritmo,vel){
+    c.x+=c.vx*ritmo*dt; c.y+=c.vy*ritmo*dt;
+    if(c.x<24&&c.vx<0||c.x>L-24&&c.vx>0){ c.vx*=-1; bipe(300,240,.05,'square',.02); }
+    if(c.y>205&&c.vy>0||c.y<72&&c.vy<0) c.vy*=-1;
+    if(c.y>50 && (c.tTiro-=dt*ritmo)<=0){ c.tTiro=1.8; const m=mirar(c); for(const a of c.furia?[-.45,-.15,.15,.45]:[-.28,0,.28]) tiroChefe('gosma',c.x,c.y+14,m*.6+a,vel); bipe(300,90,.16,'square',.035); }
+    c.partes[0].x=c.x; c.partes[0].y=c.y;
+  },
+  /* Escondida em três pés de milho: a planta treme antes de ela sair. Ao voltar, deixa uma lagartinha. */
+  cartucho(c,dt,ritmo,vel){
+    c.tBote-=dt*(c.modo==='fora'?1:ritmo);
+    if(c.modo==='dentro'){ if(c.tBote<=0){ const antes=c.pe; do c.pe=Math.floor(Math.random()*3); while(c.pe===antes); c.x=PES[c.pe]; c.modo='treme'; c.tBote=.6; bipe(90,160,.4,'sawtooth',.04); } }
+    else if(c.modo==='treme'){ if(c.tBote<=0){ c.modo='fora'; c.tBote=CHEFES.noCartucho; c.tTiro=.4; particulas(c.x,c.y+10,['#4a9438','#e8b422'],10); } }
+    else{
+      if((c.tTiro-=dt)<=0){ c.tTiro=.95/ritmo; const m=mirar(c); for(const a of c.furia?[-.3,0,.3]:[-.14,.14]) tiroChefe('gosma',c.x,c.y+4,m+a,vel*1.1); bipe(300,90,.14,'square',.035); }
+      if(c.tBote<=0){ c.modo='dentro'; c.tBote=.75; if(++c.ataques%2===0) porCria('lagartinha',c.x,c.y+26); }
+    }
+    for(const e of inimigos){ e.pisca-=dt; e.y+=50*dt; e.x=limitar(e.x+Math.sin(relogio*3+e.fase)*34*dt,8,L-8); }
+    inimigos = inimigos.filter(e=>e.y<A+12);
+    c.partes[0].x=c.x; c.partes[0].y=c.y-8;
+  },
+  /* Sobe e desce pelo fio e joga teias no chão, que deixam o jogador lento. */
+  acaro(c,dt,ritmo,vel){
+    if(c.modo==='paira'){ irPara(c,L/2+Math.sin(c.t*1.5)*88,92,130*ritmo*dt); if(c.y>70 && (c.tBote-=dt*ritmo)<=0){ c.modo='desce'; c.ataques++; } }
+    else if(c.modo==='desce'){ c.y+=150*ritmo*dt; if(c.y>240){ c.modo='sobe'; for(let i=-2;i<=2;i++) tiroChefe('ferrao',c.x,c.y,i*(c.furia?.5:.62),vel*.95,{ang:-i*(c.furia?.5:.62)}); bipe(500,160,.2,'square',.04); } }
+    else { c.y-=110*ritmo*dt; if(c.y<95){ c.modo='paira'; c.tBote=1.6; } }
+    if(c.modo==='paira' && c.y>70 && (c.tTiro-=dt*ritmo)<=0){ c.tTiro=1; const m=mirar(c); tiroChefe('ferrao',c.x,c.y+16,m,vel*1.3,{ang:-m}); bipe(700,300,.08,'square',.025); }
+    if((c.tCria-=dt*ritmo)<=0){ c.tCria=3; c.teias.push({x:limitar(j.x+(Math.random()-.5)*90,24,L-24),t:CHEFES.teia}); bipe(900,500,.2,'triangle',.05); }
+    for(const w of c.teias) w.t-=dt;
+    c.teias = c.teias.filter(w=>w.t>0);
+    if(c.teias.some(w=>w.t<CHEFES.teia-.6 && Math.abs(w.x-j.x)<22)) enfezado=Math.max(enfezado,.12);
+    c.partes[0].x=c.x; c.partes[0].y=c.y;
+  },
+  /* Anda por baixo da terra, sai para cuspir e fura o chão embaixo do jogador (a rachadura avisa antes). */
+  nematoide(c,dt,ritmo,vel){
+    c.tBote-=dt*(c.modo==='fora'?1:ritmo);
+    if(c.modo==='terra'){
+      c.t+=dt*ritmo; irPara(c,L/2+Math.sin(c.t*1.7)*88,125+Math.sin(c.t*2.9)*60,170*dt*ritmo);
+      if(c.tBote<=0){ c.modo='racha'; c.tBote=.6; bipe(60,90,.5,'sawtooth',.05); }
+    }else if(c.modo==='racha'){ if(c.tBote<=0){ c.modo='fora'; c.tBote=CHEFES.foraDaTerra; c.tTiro=.35; tremor=.2; particulas(c.x,c.y,['#a8512f','#6a2c19'],16); } }
+    else{
+      if((c.tTiro-=dt)<=0){ c.tTiro=1.3/ritmo; const m=mirar(c); for(const a of c.furia?[-.6,-.3,0,.3,.6]:[-.4,0,.4]) tiroChefe('gosma',c.x,c.y,m+a,vel); bipe(300,90,.16,'square',.035); }
+      if(c.tBote<=0){ c.modo='terra'; c.tBote=1.3; particulas(c.x,c.y,['#a8512f','#6a2c19'],12); }
+    }
+    if((c.tCria-=dt*ritmo)<=0){ c.tCria=2.5; c.raizes.push({x:j.x,t:CHEFES.raiz}); bipe(70,110,.5,'sawtooth',.04); }
+    for(const q of c.raizes){ const antes=q.t; q.t-=dt; if(antes>0&&q.t<=0){ tremor=.15; particulas(q.x,A-14,['#a8512f','#f0b8a8'],12); bipe(160,50,.2,'sawtooth',.06); } }
+    c.raizes = c.raizes.filter(q=>q.t>-.45);
+    c.partes[0].x=c.x; c.partes[0].y=c.y;
+  },
+};
+
 function atualizarChefe(dt){
   const c = chefe;
   c.pisca -= dt;
   if(c.morrendo){                                            // explosões em sequência
     c.morrendo -= dt;
-    const p = aleatorio(c.partes);
+    const p = aleatorio(c.partes)||c;
     if(Math.random()<dt*14){ particulas(p.x+(Math.random()-.5)*30,p.y+(Math.random()-.5)*30,CORES_POEIRA[c.id],16); bipe(200,50,.15,'sawtooth',.05); }
     if(c.morrendo<=0){ chefe=null; SOM.vitoria(); }
     return;
   }
-  const ritmo = c.furia?CHEFES.ritmoFuria:1, vel = CHEFES.velTiro+Math.min(40,c.n*8);
+  const ritmo = (c.furia?CHEFES.ritmoFuria:1)*(onda<10?CHEFES.ritmoEstreia:1), vel = CHEFES.velTiro+Math.min(40,c.n*8);
   if(c.modo==='paira') c.t += dt*ritmo;
+  if(NOVAS_PRAGAS[c.id]) return NOVAS_PRAGAS[c.id](c,dt,ritmo,vel);
 
   if(c.id==='lagarta'){
     // A cabeça serpenteia e cada gomo segue o da frente
@@ -724,7 +940,7 @@ function atualizarChefe(dt){
   // Ataques
   if(c.modo==='paira' && c.y<190 && (c.tTiro-=dt*ritmo)<=0){
     c.tTiro = CHEFES.tiro; c.ataques++;
-    const mira = limitar(Math.atan2(j.x-c.x,j.y-c.y),-.9,.9), leque = c.furia||c.n>1?[-.5,-.25,0,.25,.5]:[-.35,0,.35];
+    const mira = limitar(Math.atan2(j.x-c.x,j.y-c.y),-.9,.9), leque = (c.furia&&onda>=10)||c.n>1?[-.5,-.25,0,.25,.5]:[-.35,0,.35];
     if(c.id==='lagarta') for(const a of leque) tiroChefe('gosma',c.x,c.y+14,a+mira*.5,vel);
     else if(c.ataques%2) for(const a of [-.22,0,.22]) tiroChefe('ferrao',c.x,c.y+26,mira+a,vel*1.35,{ang:-(mira+a)});
     else for(const dx of c.furia?[-26,0,26]:[-20,20]) tiroChefe('nuvem',c.x+dx,c.y+14,0,vel*.7,{ginga:22});
@@ -753,8 +969,10 @@ function atualizar(dt){
   const sombrio = !!chefe && !chefe.morrendo;
   treva = limitar(treva+(sombrio?dt/1.8:-dt/1.8),0,1);
   document.body.classList.toggle('sombrio',sombrio);
+  const molhado = estado!=='menu' && onda>0 && chovendo() && !chefe;
+  chuva = limitar(chuva+(molhado?dt/1.5:-dt/1.5),0,1);
   raio = Math.max(0,raio-dt);
-  if(treva===1 && (proximoRaio-=dt)<=0){ raio=.2; proximoRaio=4+Math.random()*5; bipe(70,30,.9,'sawtooth',.05,.25); }
+  if((treva===1 || chuva===1) && (proximoRaio-=dt)<=0){ raio=.2; proximoRaio=4+Math.random()*5; bipe(70,30,.9,'sawtooth',.05,.25); }
   if(estado==='menu') return;
   for(const p of efeitos){ p.t-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; }
   efeitos = efeitos.filter(p=>p.t>0);
@@ -763,8 +981,10 @@ function atualizar(dt){
 
   // Jogador
   const dir = (tecla.dir?1:0)-(tecla.esq?1:0), antes = j.x;
-  j.x += dir*JOGADOR.velocidade*dt;
-  if(arrasto) j.x += limitar(arrasto.alvo-j.x,-JOGADOR.velocidade*1.6*dt,JOGADOR.velocidade*1.6*dt);
+  enfezado = Math.max(0,enfezado-dt);
+  const passo = JOGADOR.velocidade*(enfezado?CHEFES.lentidao:1)*dt;
+  j.x += dir*passo;
+  if(arrasto) j.x += limitar(arrasto.alvo-j.x,-passo*1.6,passo*1.6);
   j.x = limitar(j.x,12,L-12); j.andando = Math.abs(j.x-antes)>.05;
   j.inv-=dt; j.recarga-=dt;
   if((tecla.tiro||arrasto) && j.recarga<=0) atirar();
@@ -781,8 +1001,13 @@ function atualizar(dt){
       if(b.fura-->0) continue;
       b.fim = true;
     }
-    if(chefe && !chefe.morrendo && !b.fim && espera<=0 && chefe.partes.some(p=>p.y>14 && Math.hypot(b.x-p.x,b.y-p.y)<p.r+3)){
-      ferirChefe(b.dano+(b.fura>0?1:0),b); b.fim=true;       // tiro que atravessa causa dano extra no chefão
+    if(chefe && !chefe.morrendo && !b.fim && espera<=0 && (exposto(chefe) || chefe.id==='bicudo')){
+      const p = chefe.partes.find(p=>p.y>14 && Math.hypot(b.x-p.x,b.y-p.y)<p.r+3);
+      if(p){
+        b.fim = true;
+        if(exposto(chefe)) ferirChefe(b.dano+(b.fura>0?1:0),b,p);              // tiro que atravessa causa dano extra
+        else { efeitos.push({x:b.x,y:b.y,vx:(Math.random()-.5)*120,vy:60,t:.25,cor:'#fff',r:2}); bipe(1400,1100,.04,'square',.015); }   // bateu na blindagem
+      }
     }
   }
   balas = balas.filter(b=>!b.fim && b.y>14);
@@ -795,8 +1020,11 @@ function atualizar(dt){
     const corpo = inimigos.find(e=>perto(e,j,12,15));
     if(corpo) acertar(corpo,9);
     inimigos = inimigos.filter(e=>!e.morto);
-    const esbarrou = chefe && !chefe.morrendo && chefe.partes.some(p=>Math.hypot(p.x-j.x,p.y-j.y)<p.r+6);
-    if(corpo || esbarrou || balasInimigas.some(b=>perto(b,j,8,10))) perderVida();
+    const esbarrou = chefe && !chefe.morrendo && perigoso(chefe) && chefe.partes.some(p=>Math.hypot(p.x-j.x,p.y-j.y)<p.r+6);
+    const furou = chefe && !chefe.morrendo && chefe.raizes.some(q=>q.t<=0 && Math.abs(q.x-j.x)<13);
+    const seiva = balasInimigas.find(b=>b.tipo==='seiva' && perto(b,j,8,10));
+    if(seiva){ balasInimigas.splice(balasInimigas.indexOf(seiva),1); enfezado=CHEFES.enfezado; efeitos.push({x:j.x,y:j.y-8,vx:0,vy:-20,t:1,txt:'ENFEZADO!'}); bipe(400,120,.35,'triangle',.08); }
+    if(corpo || esbarrou || furou || balasInimigas.some(b=>b.tipo!=='seiva' && perto(b,j,8,10))) perderVida();
   }
   if(estado==='jogo' && !inimigos.length && !chefe) proximaOnda();
 }
@@ -929,10 +1157,105 @@ const CHEFE_SPR = {
     for(const l of [-1,1]){ bola(g,'#1a0410',36+l*7,55,4); bola(g,'#ff2a2a',36+l*7,55,2); ret(g,'#fff',36+l*7,54,1,1); }
     ret(g,'#2a1408',35,60,3,8); ret(g,'#ff8420',35,66,3,2); })),                                                 // bico sugador
 };
+Object.assign(CHEFE_SPR,{
+  cigarrinha: criarSprite(50,56,g=>{
+    for(const l of [-1,1]){ for(let i=0;i<13;i++){ ret(g,'#8a7a3a',25+l*(8+i)-1,26-i*.9,2,2); ret(g,'#8a7a3a',25+l*(20-i*.2)-1,14+i*1.5,2,2); } for(let i=0;i<9;i++) ret(g,'#8a7a3a',25+l*(7+i)-1,36+i*.8,2,2); for(let i=0;i<8;i++) ret(g,'#ffe27a',25+l*(3+i*.7),49+i*.6,1,1); }
+    for(let y=3;y<40;y++){ const m=3+Math.min(8,(y-3)*.34); ret(g,'#c8b45a',25-m,y,m*2,1); ret(g,'#f0e6a8',25-m+1,y,m-1,1); ret(g,'#e2d488',26,y,m-2,1); if(y%7===0) ret(g,'#a08c3a',25-m+1,y,m*2-2,1); }   // asas fechadas
+    ret(g,'#8a7a3a',24,3,2,34);
+    for(let y=38;y<52;y++){ const m=y<44?11:11-(y-44)*1.05; ret(g,'#f0dc6a',25-m,y,m*2,1); }
+    for(const l of [-1,1]){ bola(g,'#1a0410',25+l*4,43,2); bola(g,'#1a0410',25+l*10,42,3); bola(g,'#ff2a2a',25+l*10,42,1); } }),   // as duas pintas pretas na cabeça
+  mosca: [0,1].map(q=>criarSprite(36,30,g=>{
+    for(const l of [-1,1]){ for(let i=0;i<13;i++){ const h=q?5+Math.sin(i/12*3.1)*7:4+Math.sin(i/12*3.1)*4; ret(g,i%4?'#fbfcff':'#cdd6ee',18+(l>0?4+i:-5-i),(q?6:10)+i*.4,1,h); } }
+    for(let y=6;y<24;y++){ const m=y<18?3+Math.sin((y-6)/12*3.1)*2:4; ret(g,'#e8c23a',18-m,y,m*2,1); if(y%4===0) ret(g,'#b88a1c',18-m,y,m*2,1); }
+    for(const l of [-1,1]){ bola(g,'#c80f1e',18+l*4,22,2); ret(g,'#fff',18+l*4,21,1,1); } })),
+  bicudo: criarSprite(64,88,g=>{
+    for(const l of [-1,1]) for(const [y,d] of [[20,-.5],[32,.1],[44,.6]]) for(let i=0;i<13;i++) ret(g,'#4a3426',32+l*(15+i)-1,y+d*i+(i>8?(i-8):0),3,2);
+    for(let y=4;y<50;y++){ const m=Math.sqrt(Math.max(0,1-((y-26)/24)**2))*18; ret(g,'#6a4c38',32-m,y,m*2,1); ret(g,'#94715a',32-m+2,y,m*.8,1); }
+    for(let x=-14;x<=14;x+=5) for(let y=10;y<40;y+=2) if(Math.abs(x)<Math.sqrt(Math.max(0,1-((y-26)/24)**2))*16) ret(g,'#3e2a1e',32+x,y,1,1);
+    ret(g,'#3e2a1e',31,5,2,34);
+    for(let y=40;y<56;y++){ const m=14-Math.abs(y-46)*.75; ret(g,'#7d5c46',32-m,y,m*2,1); ret(g,'#a8836a',32-m+2,y,4,1); }
+    for(let y=54;y<62;y++) ret(g,'#5a4030',26,y,12,1);
+    for(let i=0;i<24;i++) ret(g,i%6?'#4a3426':'#6a4c38',30+Math.sin(i/8)*1.5,60+i,5-(i>18?1:0),1);                                   // o bico
+    for(const l of [-1,1]){ bola(g,'#1a0410',32+l*7,57,3); bola(g,'#ff2a2a',32+l*7,57,1); for(let i=0;i<9;i++) ret(g,'#c89a6a',32+l*(3+i),70-(i>5?i-5:0)*1.5,2,1); } }),
+  vaquinha: criarSprite(58,56,g=>{
+    for(const l of [-1,1]){ for(const [y,d] of [[18,-.5],[28,.1],[37,.6]]) for(let i=0;i<12;i++) ret(g,'#2a3a10',29+l*(13+i)-1,y+d*i,2,2); for(let i=0;i<11;i++) ret(g,'#2a1c08',29+l*(4+i),50-i*.2+(i>6?i-6:0)*.6,2,1); }
+    for(let y=3;y<40;y++){ const m=Math.sqrt(Math.max(0,1-((y-22)/20)**2))*17; ret(g,'#2f8a1c',29-m,y,m*2,1); ret(g,'#5fd02c',29-m+2,y,Math.max(0,m*2-7),1); }
+    ret(g,'#1c5a10',28,3,2,37);
+    for(const l of [-1,1]) for(const [x,y] of [[8,12],[9,22],[7,32]]){ bola(g,'#e8a81c',29+l*x,y,4); bola(g,'#ffe64a',29+l*x,y-1,3); }       // as pintas amarelas
+    for(let y=38;y<45;y++) ret(g,'#3fa022',29-11,y,22,1);
+    bola(g,'#6a3a12',29,46,7); for(const l of [-1,1]){ bola(g,'#1a0410',29+l*5,47,2); ret(g,'#ff2a2a',29+l*5,46,2,2); } ret(g,'#1a0410',26,52,7,1); }),
+  cartucho: criarSprite(38,44,g=>{
+    for(let i=0;i<4;i++){ bola(g,'#6a4a2c',19,36-i*5,10); bola(g,'#a8825a',18,35-i*5,8); ret(g,'#4a3018',10,38-i*5,18,1); for(const x of [13,17,21,25]) ret(g,'#1a0c08',x,34-i*5,1,1); }
+    bola(g,'#4a2a14',19,15,12); bola(g,'#7a4a22',18,14,10);
+    for(let i=0;i<8;i++){ ret(g,'#ffe8b0',18,5+i,2,1); ret(g,'#ffe8b0',18-i*.9,12+i,2,1); ret(g,'#ffe8b0',18+i*.9,12+i,2,1); }            // o Y invertido na testa
+    for(const l of [-1,1]){ bola(g,'#1a0410',19+l*7,17,2); ret(g,'#ff2a2a',19+l*7,16,2,2); ret(g,'#f4ead2',19+l*3-1,25,2,4); } }),
+  acaro: [0,1].map(q=>criarSprite(64,54,g=>{
+    for(const l of [-1,1]) [[14,-.8],[21,-.2],[30,.3],[38,.9]].forEach(([y,d],n)=>{ const k=(n+q)%2?.14:-.14; for(let i=0;i<17;i++) ret(g,'#b8701c',32+l*(11+i)-1,y+(d+k)*i+(i>9?(i-9)*.9:0),2,2); });
+    for(let y=5;y<46;y++){ const m=Math.sqrt(Math.max(0,1-((y-25)/21)**2))*15; ret(g,'#c8801c',32-m,y,m*2,1); ret(g,'#f0b84a',32-m+2,y,Math.max(0,m*2-6),1); }
+    for(const l of [-1,1]){ bola(g,'#4a1c08',32+l*7,22,5); ret(g,'#7a3010',32+l*7-2,20,2,2); }                                           // as duas manchas do ácaro-rajado
+    for(const [x,y] of [[24,8],[32,5],[40,8],[22,32],[42,32]]) ret(g,'#fff0d0',x,y-2,1,5);
+    for(const l of [-1,1]){ bola(g,'#c80f1e',32+l*5,39,2); ret(g,'#fff',32+l*5,38,1,1); ret(g,'#4a1c08',32+l*2-1,45,2,5); } })),
+  verme: criarSprite(30,30,g=>{ bola(g,'#b87868',15,15,10); bola(g,'#f0c0b0',14,14,8); bola(g,'#fff0e8',12,11,3); ret(g,'#c88a7a',6,20,17,1); }),
+  vermeCabeca: criarSprite(36,38,g=>{ bola(g,'#b87868',18,18,13); bola(g,'#f0c0b0',17,17,11); bola(g,'#fff0e8',13,12,4); bola(g,'#3a0a14',18,25,6); for(let i=0;i<6;i++){ const a=i/6*6.28; ret(g,'#fff',18+Math.cos(a)*5,25+Math.sin(a)*5,2,2); } ret(g,'#ffe27a',17,24,2,11);
+    for(const l of [-1,1]){ bola(g,'#1a0410',18+l*7,15,2); ret(g,'#ff2a2a',18+l*7,14,2,2); } }),
+});
+const rachadura = (x,y,n,forca) => { for(let i=0;i<n;i++){ const a=i/n*6.28+x; for(let k=0;k<forca;k+=2){ ctx.fillStyle='#0c0408'; ctx.fillRect(x+Math.cos(a+Math.sin(k)*.2)*k,y+Math.sin(a)*k*.5,3,2); } } };
+const marcaNoChao = x => { ctx.fillStyle=Math.floor(relogio*10)%2?'rgba(255,42,42,.5)':'rgba(255,42,42,.25)'; ctx.fillRect(x-24,A-12,48,4); ctx.fillRect(x-2,A-40,4,28); };
+const DESENHO_PRAGAS = {
+  vaquinha(c,q){ ctx.fillStyle='rgba(5,0,10,.4)'; ctx.fillRect(c.x-15,c.y+26,30,4); ctx.save(); ctx.translate(c.x,c.y); ctx.rotate(Math.sin(relogio*14)*.06-c.vx*.0012); centro(CHEFE_SPR.vaquinha[q],0,0); ctx.restore(); },
+  cartucho(c,q){
+    PES.forEach((x,i)=>{
+      const aqui = i===c.pe, dx = aqui&&c.modo==='treme'?Math.sin(relogio*60)*3:Math.sin(relogio*1.5+i)*.8;
+      const folha=(cor,l,y,n,q)=>{ ctx.fillStyle=cor; for(let k=0;k<n;k++) ctx.fillRect(x+dx+l*(4+k)-1,y-k*q+(k>n*.55?(k-n*.55)*q*1.9:0),3,5); };
+      ctx.fillStyle='#1c4a18'; ctx.fillRect(x-5+dx*.3,c.y+10,10,44); ctx.fillStyle='#3f8a2c'; ctx.fillRect(x-3+dx*.3,c.y+10,4,44);
+      for(const l of [-1,1]){ folha('#2f7028',l,c.y+44,24,.9); folha('#2f7028',l,c.y+26,26,1.1); }
+      if(aqui && c.modo==='fora'){ const s=Math.min(1,(CHEFES.noCartucho-c.tBote)*7,c.tBote*7); centro(CHEFE_SPR.cartucho[q],x+Math.sin(relogio*6)*2,c.y+14-20*s,1.05); }
+      for(const l of [-1,1]) folha('#4fa838',l,c.y+16,16,1.7);
+      ctx.fillStyle='#3f8a2c'; ctx.fillRect(x-9+dx,c.y+12,18,12); ctx.fillStyle='#62ab45'; ctx.fillRect(x-7+dx,c.y+12,3,12); ctx.fillRect(x+3+dx,c.y+12,2,12);
+      if(aqui && c.modo==='treme'){ ctx.fillStyle='#ff2a2a'; ctx.fillRect(x-5,c.y+6,3,2); ctx.fillRect(x+3,c.y+6,3,2); }
+    });
+  },
+  acaro(c,q){
+    for(const w of c.teias){
+      const a=Math.min(1,w.t,(CHEFES.teia-w.t)*1.7); ctx.strokeStyle=`rgba(240,235,255,${.85*a})`; ctx.lineWidth=1; ctx.beginPath();
+      for(let k=0;k<8;k++){ const g=k*.785; ctx.moveTo(w.x,A-18); ctx.lineTo(w.x+Math.cos(g)*25,A-18+Math.sin(g)*14); }
+      for(const q of [.4,.7,1]) for(let k=0;k<=8;k++){ const g=k*.785; ctx[k?'lineTo':'moveTo'](w.x+Math.cos(g)*25*q,A-18+Math.sin(g)*14*q); }
+      ctx.stroke();
+    }
+    ctx.fillStyle='rgba(240,235,255,.7)'; ctx.fillRect(c.x,19,1,Math.max(0,c.y-38)); centro(CHEFE_SPR.acaro[Math.floor(relogio*9)&1][q],c.x,c.y);
+  },
+  cigarrinha(c,q){
+    const alto=c.alto||0; ctx.fillStyle=`rgba(5,0,10,${.5-alto*.006})`; ctx.fillRect(c.x-14,c.y+20,28,4);
+    centro(CHEFE_SPR.cigarrinha[q],c.x+(c.modo==='pousada'&&c.tBote<.35?Math.sin(relogio*60):0),c.y-alto,1+alto*.006);
+  },
+  mosca(c,q){ for(const m of c.partes) centro(CHEFE_SPR.mosca[Math.floor(relogio*18+m.fase)&1][m.pisca>0?'branco':'normal'],m.x,m.y,[0,.62,.95,1.4][m.tam]); },
+  bicudo(c,q){
+    if(c.modo==='mira'||c.modo==='bote') marcaNoChao(c.alvo);
+    ctx.save(); ctx.translate(c.x+(c.modo==='mira'?Math.sin(relogio*70)*2:0),c.y+8); if(c.modo==='tonto') ctx.rotate(Math.sin(relogio*6)*.16); centro(CHEFE_SPR.bicudo[q],0,0); ctx.restore();
+    if(c.modo==='tonto') for(let i=0;i<4;i++){ const a=relogio*5+i*1.57, x=c.x+Math.cos(a)*24, y=c.y-30+Math.sin(a)*6; ctx.fillStyle='#ffe01c'; ctx.fillRect(x-2,y,5,1); ctx.fillRect(x,y-2,1,5); }
+  },
+  nematoide(c,q){
+    for(const r of c.raizes){
+      if(r.t>0){ rachadura(r.x,A-12,7,Math.min(18,(CHEFES.raiz-r.t)*24)); marcaNoChao(r.x); }
+      else for(let i=3;i>=0;i--) centro(CHEFE_SPR.verme.normal,r.x+Math.sin(i+relogio*20)*2,A-8-i*9*Math.min(1,-r.t*8),.75-i*.12);
+    }
+    if(c.modo==='terra'){ for(let i=0;i<5;i++){ ctx.fillStyle=i%2?'#6a2c19':'#a8512f'; ctx.fillRect(c.x-9+i*4+Math.sin(relogio*30+i)*2,c.y-3+Math.cos(relogio*24+i)*3,5,4); } return; }
+    rachadura(c.x,c.y+16,9,c.modo==='racha'?(.6-c.tBote)*45:26);
+    if(c.modo==='racha') return;
+    const sai=Math.min(1,(CHEFES.foraDaTerra-c.tBote)*6,Math.max(0,c.tBote*6));
+    for(let i=4;i>0;i--) centro(CHEFE_SPR.verme[q],c.x+Math.sin(relogio*5+i)*4,c.y+18-(5-i)*5*sai,1);
+    centro(CHEFE_SPR.vermeCabeca[q],c.x+Math.sin(relogio*5)*4,c.y+14-16*sai,.6+.45*sai);
+  },
+};
+function desenharFumagina(){             // mancha escura da mosca-branca, por cima de tudo menos dos tiros
+  if(!chefe || chefe.morrendo) return;
+  for(const f of chefe.manchas){ const a=Math.min(1,f.t,(3.6-f.t)*2)*.8; for(const [dx,dy,r] of [[-26,4,24],[0,-8,32],[26,6,25],[4,16,26]]) bola(ctx,`rgba(8,5,12,${a*.6})`,f.x+dx+Math.sin(relogio+dx)*3,f.y+dy,r); }
+}
 function desenharChefe(){
   const c = chefe, qual = c.pisca>0||(c.morrendo&&Math.floor(relogio*16)%2) ? 'branco' : 'normal';
   if(c.morrendo) ctx.globalAlpha = Math.min(1,c.morrendo);
-  if(c.id==='lagarta'){
+  if(DESENHO_PRAGAS[c.id]) DESENHO_PRAGAS[c.id](c,qual);
+  else if(c.id==='lagarta'){
     for(let i=c.partes.length-1;i>0;i--){
       const p=c.partes[i], a=c.partes[i-1], img=CHEFE_SPR.gomo[qual];
       ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(Math.atan2(a.y-p.y,a.x-p.x)-Math.PI/2);
@@ -952,7 +1275,7 @@ function desenharChefe(){
 }
 function barraChefe(){
   texto(NOMES_CHEFES[chefe.id],6,24,{cor:chefe.furia?'#ff7a5a':'#fff'});
-  if(chefe.furia) texto('FURIOSO',L-6,24,{cor:'#ff7a5a',alinha:1});
+  if(chefe.furia) texto('EM FÚRIA',L-6,24,{cor:'#ff7a5a',alinha:1});
   painel(5,34,L-10,8,'#2a0c14','#0c0410');
   ctx.fillStyle=chefe.furia?'#ff2a2a':'#b6f03c'; ctx.fillRect(7,36,(L-14)*Math.max(0,chefe.vida/chefe.total),4);
 }
@@ -1007,7 +1330,10 @@ function desenharJogo(){
   for(const e of inimigos) if(e.y>-20) pessoa(e.id,e.x,e.y,{fase:e.fase,pisca:e.pisca>0});
   for(const b of balas) desenharBala(b,TIRO);
   if(j.vidas>0 && (j.inv<=0 || Math.floor(relogio*12)%2)) pessoa(j.id,j.x,j.y,{anda:j.andando});
+  if(enfezado>0 && j.vidas>0) for(let i=0;i<4;i++){ ctx.fillStyle=i%2?'#c040ff':'#e8d44a'; ctx.fillRect(j.x-10+i*6,j.y-12+(relogio*26+i*7)%22,2,2); }
+  desenharFumagina();
   for(const b of balasInimigas) desenharBala(b,TIRO_INIMIGO);
+  desenharGotas();
   for(const p of efeitos) if(p.txt) texto(p.txt,p.x,p.y-10,{alinha:.5,cor:'#ffe27a'}); else { ctx.fillStyle=p.cor; ctx.fillRect(p.x,p.y,p.r,p.r); }
   ctx.restore();
   desenharPlacar();
@@ -1017,10 +1343,14 @@ function desenharJogo(){
     texto('+'+chefe.ganho,L/2,224,{esc:2,alinha:.5,cor:'#ffd23c'});
   }else if(estado==='jogo' && espera>0 && chefe){
     if(Math.floor(relogio*4)%2 || semMovimento) texto('PERIGO!',L/2,140,{esc:4,alinha:.5,cor:'#ff3a2a',sombra:'#12060c'});
-    texto(NOMES_CHEFES[chefe.id],L/2,184,{esc:2,alinha:.5,cor:'#ffd23c',sombra:'#12060c'});
+    texto(NOMES_CHEFES[chefe.id],L/2,184,{esc:NOMES_CHEFES[chefe.id].length>18?1.8:2,alinha:.5,cor:'#ffd23c',sombra:'#12060c'});
+    texto(DICAS_CHEFES[chefe.id],L/2,208,{alinha:.5});
   }else if(estado==='jogo' && espera>0){
     texto('ONDA '+onda,L/2,150,{esc:3,alinha:.5,cor:'#ffd23c',sombra:'#8f1d16'});
     texto(grupo.total+' INIMIGOS NO TALHÃO',L/2,184,{alinha:.5});
+    const falta = ondasAtePraga();
+    if(chovendo()) texto(posCiclo()===1?'CHUVA BOA! RESPIRE UM POUCO':'A CHUVA CONTINUA',L/2,202,{alinha:.5,cor:'#a8dcff'});
+    else texto(falta===1?'PRAGA NA PRÓXIMA ONDA!':'PRAGA EM '+falta+' ONDAS',L/2,202,{alinha:.5,cor:falta===1?'#ff7a5a':'#ffd23c'});
   }
 }
 
@@ -1176,7 +1506,7 @@ function quadro(agora){
   const dt = Math.min(.04,Math.max(0,(agora-anterior)/1000)); anterior=agora;
   if(estado!=='pausa') atualizar(dt);
   desenhar();
-  tocarMusica();
+  tocarMusica(); somDaChuva();
   requestAnimationFrame(quadro);
 }
 requestAnimationFrame(quadro);

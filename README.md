@@ -26,12 +26,21 @@ A cada 8 acertos o multiplicador de pontos sobe, até x8. Perdeu uma vida, volta
 
 ## Chefões
 
-A cada três ondas anoitece, a música fica tensa e surge um chefão:
+O jogo anda em ciclos de 15 ondas. As pragas vêm em duplas, nas ondas 5 e 6, 10 e 11, 14 e 15, com cenário sombrio e música tensa. Cada partida sorteia duas de cada grupo:
 
-- **Lagarta Gigante:** serpenteia pela lavoura, cospe gosma e solta lagartinhas.
-- **Percevejo Gigante:** dispara ferrões e nuvens de fedor, solta filhotes e dá botes no jogador.
+| Grupo | Praga | Dica |
+|---|---|---|
+| Fácil | Lagarta Gigante | Serpenteia e solta lagartinhas: atire sem parar |
+| Fácil | Percevejo Gigante | Dá botes: fuja da marca vermelha no chão |
+| Fácil | Vaquinha | Rebate nas bordas: acompanhe o vaivém |
+| Médio | Cigarrinha-do-milho | Salta e deixa você lento: acerte quando ela pousar |
+| Médio | Mosca-branca | Enxame que se divide a cada tiro e escurece a tela |
+| Médio | Lagarta-do-cartucho | Sai de um dos três pés de milho: veja qual treme |
+| Difícil | Bicudo | Blindado: só leva dano quando fica tonto |
+| Difícil | Nematoide | Fura o chão: atire quando ele sair da terra |
+| Difícil | Ácaro-rajado | Desce pelo fio e espalha teias que prendem |
 
-Com metade da vida eles ficam furiosos. Vencer rende muitos pontos e devolve uma vida.
+Depois da onda 15 cai uma chuva com trovões, a dificuldade volta para o médio e tudo recomeça, com as pragas em ordem sorteada e mais resistentes.
 
 ## Ranking geral
 
