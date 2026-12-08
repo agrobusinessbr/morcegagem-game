@@ -1,10 +1,12 @@
 # Morcegagem Game
 
-![Produtor Rural, RTV, RC e ATV na lavoura, sob o título Morcegagem Game](thumb.png)
+![Quatro personagens sorrindo na fazenda, sob o título Morcegagem Game](whatsapp.jpg)
 
-**Aqui ninguém morcega: ou vende, ou leva talão na testa.**
+**Dá uma pausa e vem pro campo.**
 
-Morcegagem Game é um jogo de tiro retrô ambientado no agronegócio. Escolha entre Produtor Rural, RTV, RC e ATV e enfrente ondas dos outros três com milho, soja, talões de pedidos e bandeirinhas de campo. Ao fundo passam lavouras, celeiro, silos, curral e gado Nelore.
+Morcegagem Game é um joguinho retrô e bem-humorado sobre a vida no campo. Escolha entre Produtor Rural, RTV, RC e ATV, cuide da lavoura, encare as pragas e, quando a chuva chegar, aproveite para respirar. Tem celeiro, ipê florido, gado Nelore e ranking para disputar com os amigos.
+
+**Jogue grátis:** https://agrobusinessbr.github.io/morcegagem-game/
 
 ## Como jogar
 
@@ -34,7 +36,7 @@ O jogo anda em ciclos de 15 ondas. As pragas vêm em duplas, nas ondas 5 e 6, 10
 | Fácil | Percevejo Gigante | Dá botes: fuja da marca vermelha no chão |
 | Fácil | Vaquinha | Rebate nas bordas: acompanhe o vaivém |
 | Médio | Cigarrinha-do-milho | Salta e deixa você lento: acerte quando ela pousar |
-| Médio | Mosca-branca | Enxame que se divide a cada tiro e escurece a tela |
+| Médio | Mosca-branca | Enxame que se divide e escurece a tela |
 | Médio | Lagarta-do-cartucho | Sai de um dos três pés de milho: veja qual treme |
 | Difícil | Bicudo | Blindado: só leva dano quando fica tonto |
 | Difícil | Nematoide | Fura o chão: atire quando ele sair da terra |
@@ -48,8 +50,8 @@ Quem quiser entra com o @ do Instagram e aparece no ranking com a sua melhor pon
 
 ## Categorias
 
-- **Gênero:** Tiro (shoot 'em up)
-- **Subgêneros:** Arcade, Retrô, Ação
+- **Gênero:** Arcade casual
+- **Estilo:** Retrô
 - **Tema:** Agronegócio, Fazenda, Humor
 - **Visual:** Pixel art, 2D
 - **Modo:** Um jogador
