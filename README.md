@@ -50,6 +50,10 @@ Quando você joga com outro personagem, o Gerente passa pela lavoura jogando moe
 - **Treinar fase:** comece de uma fase já alcançada. Libera personagens, mas não vale para o ranking.
 - **Compartilhar e desafiar:** no fim da partida, uma imagem para Stories e um link com a sua pontuação como meta.
 
+## Convide um amigo
+
+Depois de 10 partidas, o jogo oferece um link pessoal. Quando um amigo joga a primeira partida por ele, você libera a onça-pintada (personagem raro com o seu @ como nome, que lança garras em leque), e o amigo começa com um chapéu de presente.
+
 ## Relíquias
 
 São 24 colecionáveis raríssimos em 6 coleções: Lavoura, Pragas, Banco, Tempo, Companheiros e Lendárias. O manual no menu explica como pegar cada uma, menos uma secreta. Quem junta todas ganha o contorno dourado em todos os personagens.

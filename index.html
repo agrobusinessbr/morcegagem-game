@@ -167,6 +167,17 @@ button canvas{image-rendering:pixelated;display:block;pointer-events:none}
   <div class="rolar" id="fasesTreino"></div>
   <button class="ok voltar" data-txt="VOLTAR" data-cor="#2a160e" aria-label="Voltar"></button>
 </div></div>
+<div class="painel" id="pProposta" hidden><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="tProp">
+  <h2 id="tProp" data-titulo="TEMOS UMA PROPOSTA!" aria-label="Temos uma proposta para você"></h2>
+  <div class="rolar" tabindex="0">
+    <canvas id="oncaProp" width="16" height="20" style="display:block;margin:4px auto 10px;width:96px;image-rendering:pixelated" aria-hidden="true"></canvas>
+    <p>Compartilhe o seu link com um amigo. Quando ele jogar a primeira partida, você desbloqueia um personagem <b>raro</b>: uma onça-pintada com o seu @ como nome, que lança várias garras de uma vez.</p>
+    <p>E o seu amigo começa a primeira partida com um chapéu de presente seu.</p>
+    <p class="pequeno" id="sProp"></p>
+  </div>
+  <button class="ok" id="bConvite" data-txt="COMPARTILHAR MEU LINK" data-cor="#2a160e" aria-label="Compartilhar meu link de convite"></button>
+  <button class="voltar" data-txt="DEPOIS" aria-label="Depois"></button>
+</div></div>
 <div class="painel" id="pReliquias" hidden><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="tRel">
   <h2 id="tRel" data-titulo="RELÍQUIAS" aria-label="Relíquias"></h2>
   <p class="pequeno" id="sRel"></p>
@@ -201,6 +212,8 @@ button canvas{image-rendering:pixelated;display:block;pointer-events:none}
     <p>Rivais às vezes soltam itens de contorno verde. O café acelera os tiros, o chapéu protege de um tiro e o trator limpa a tela.</p>
     <h3>Missão do dia</h3>
     <p>Todo dia tem uma missão nova. Quem cumpre começa as partidas do dia com um chapéu.</p>
+    <h3>Convide um amigo</h3>
+    <p>Mande o seu link pessoal. Quando o amigo jogar a primeira partida, você libera a onça-pintada com o seu @, e ele ganha um chapéu de presente.</p>
     <h3>Relíquias</h3>
     <p>São 24 colecionáveis raríssimos. O manual em RELÍQUIAS, no menu, explica como pegar cada uma. Só uma delas é segredo.</p>
     <h3>Treinar fase</h3>
@@ -451,6 +464,7 @@ const PERSONAGENS = {
   credito:  { nivel:'raro', fase:1, curto:'CRÉDITO', nome:'MOÇA DO CRÉDITO', arma:['O PEDIDO NEGADO BARRA DOIS','RIVAIS E TAMBÉM OS TIROS'], icones:['negado'], espera:.42, vida:1 },
   agronoma: { nivel:'raro', fase:2, curto:'AGRÔNOMA', nome:'ENGENHEIRA AGRÔNOMA', arma:['RECEITUÁRIO CERTEIRO, COM','DANO DOBRADO NAS PRAGAS'], icones:['receita'], espera:.33, vida:1 },
   caramelo: { nivel:'raro', fase:3, curto:'CARAMELO', nome:'VIRA-LATA CARAMELO', arma:['PEQUENO E VELOZ. O LATIDO','APAGA OS TIROS POR PERTO'], icones:['latido'], espera:.30, vida:1, rapido:1.35, corpo:.7 },
+  onca:     { nivel:'raro', convite:true, curto:'ONÇA', nome:'ONÇA-PINTADA', arma:['GARRAS EM LEQUE: TRÊS DE UMA','VEZ, E ÀS VEZES CINCO!'], icones:['garra','garra','garra'], espera:.31, vida:1 },
   gerente:  { nivel:'epico', fase:4, curto:'GERENTE', nome:'GERENTE DO BANCO', arma:['MOEDAS EM DOBRO, E OS RIVAIS','SOLTAM MAIS DINHEIRO'], icones:['moeda','moeda'], espera:.21, vida:1 },
   piloto:   { nivel:'epico', fase:5, curto:'PILOTO', nome:'PILOTO DE DRONE', arma:['O DRONE VOA AO LADO, PROCURA','O ALVO E ATIRA JUNTO'], icones:['drone'], espera:.20, vida:1 },
   esposa:   { nivel:'lendario', fase:6, curto:'ESPOSA', nome:'ESPOSA DO PRODUTOR', arma:['TRÊS ESPIGAS DE OURO POR VEZ','E UMA VIDA A MAIS'], icones:['ouro','ouro'], espera:.27, vida:1, vidas:4 },
@@ -518,6 +532,13 @@ const ARTE = {
     '..hhsswwwwsshh..','...hh.dssd.hh...','...lllwwwwlll...','..wlllLwwLlllw..',
     '..ww.llllll.tttt','..ww.LllllL.twwt','..ss.llllll.twgt','....ttttttttTwwt',
     '....ttt..ttttttt','....ttt..ttt....','....nnn..nnn....','...nnnn..nnnn...'] },
+  onca:     { px:[
+    '................','................','..CC........CC..','.CkkC......CkkC.',
+    '.CCCCCkCCkCCCCC.','.CCkCCCCCCCCkCC.','.CCCkgCCCCgkCCC.','.CCCCCwwwwCCCCC.',
+    '..CCCwwrrwwCCC..','..kCCCwwwwCCCk..','...CCCwkkwCCC...','....CCCCCCCC....',
+    '...CCkCCCCkCC...','..CCCCCwwCCCCC..','..CkCCCwwCCCkC..','..CCCCCwwCCCCCC.',
+    '..CCkCCwwCCkCCkC','..CCCCCCCCCCCCCk','..CCC..CC..CCC.C','..www..ww..www..'] },
+  garra:    { px:['...w','..ww','.ww.','ww..','w...'] },
   caramelo: { px:[
     '................','................','................','................',
     '...DD......DD...','..DDDCCCCCCDDD..','..DDCCCCCCCCDD..','..DDCkCCCCkCDD..',
@@ -629,7 +650,7 @@ function montar(nome, contorno='#23140e', passo=0, chapado=null){
 const SPR = {};
 for(const id of ORDEM) SPR[id] = { quadros:[montar(id,undefined,1),montar(id,undefined,2)], parado:montar(id), branco:montar(id,'#fff',0,'#fff'), sombra:montar(id,'#0c0a12',0,'#1c1826') };
 const TIRO = {}, TIRO_INIMIGO = {};          // tiros inimigos têm contorno vermelho
-for(const id of ['novaera','drone','chapeu','trator','cadeado','prancheta','bone','cafe','marmita','receita','latido','gota','ouro','milho','soja','talaoRTV','talaoRC','bandeira','negado','moeda','gosma','ferrao','nuvem','seiva','algodao']){ TIRO[id]=montar(id); TIRO_INIMIGO[id]=montar(id,'#d4001c'); }
+for(const id of ['garra','novaera','drone','chapeu','trator','cadeado','prancheta','bone','cafe','marmita','receita','latido','gota','ouro','milho','soja','talaoRTV','talaoRC','bandeira','negado','moeda','gosma','ferrao','nuvem','seiva','algodao']){ TIRO[id]=montar(id); TIRO_INIMIGO[id]=montar(id,'#d4001c'); }
 for(const id of ['lagartinha','percevejinho']){
   const a = montar(id,'#d4001c'), b = novoCanvas(a.width,a.height), g = b.getContext('2d');
   g.translate(a.width,0); g.scale(-1,1); g.drawImage(a,0,0);      // segundo quadro: espelhado
@@ -996,7 +1017,8 @@ const nomeFase = n => FASES.nomes[(n-1)%FASES.nomes.length];
 const vidasMax = () => PERSONAGENS[j.id].vidas||JOGADOR.vidas;
 let festa = null;                        // { t, n, id } durante a comemoração de fase vencida
 const extras = new Set();                // liberados só no modo de teste
-const liberado = id => !PERSONAGENS[id].fase || PERSONAGENS[id].fase<=faseVencida || extras.has(id);
+let oncaLiberada = false;               // liberada quando um amigo joga pelo link de convite
+const liberado = id => PERSONAGENS[id].convite ? oncaLiberada||extras.has(id) : !PERSONAGENS[id].fase || PERSONAGENS[id].fase<=faseVencida || extras.has(id);
 function vencerFase(){
   const n = fase(), novo = ORDEM.find(id=>PERSONAGENS[id].fase===n && !liberado(id));
   if(n>faseVencida){ faseVencida = n; if(!TESTE) guardar('morcegagem-fase',n); }
@@ -1064,7 +1086,7 @@ let venceuDesafio = false;
 let buscouEm = 0, hojeAntes = 0, tPassou = 0;
 function atualizarHoje(){                // busca o ranking de novo se o último tiver mais de 1 minuto
   if(!URL_RANKING || Date.now()-buscouEm<6e4) return;
-  buscouEm = Date.now(); servidor().then(r=>{ if(r.ok) ultimo = r; }).catch(()=>{ buscouEm = 0; });
+  buscouEm = Date.now(); servidor().then(r=>{ if(r.ok) ultimo = r; checarConvite(r); }).catch(()=>{ buscouEm = 0; });
 }
 /** Posição que a pessoa teria hoje com os pontos desta partida (ou com o melhor do dia, se for maior). */
 function posHoje(){
@@ -1094,6 +1116,10 @@ function iniciarPartida(f=0){
   inimigos=[]; balas=[]; balasInimigas=[]; efeitos=[]; onda=f?(f-1)*FASES.ondas:0; pontos=0; acertos=0; sequencia=0; tremor=0; chefe=null; enfezado=0;
   moedas=[]; visita=null; tVisita=GERENTE.primeira; viuGerente=false; sobrevidas=ANUNCIO.porPartida;
   estado='jogo'; arrasto=null; proximaOnda(); evento('personagem',1,j.id);
+  if(convidado?.presente){                                  // o chapéu de presente do amigo, só na primeira partida
+    j.chapeu = true; convidado.presente = false; guardar('morcegagem-convite',JSON.stringify(convidado));
+    efeitos.push({ x:L/2, y:244, vx:0, vy:-4, t:3.4, txt:'PRESENTE DE @'+convidado.de.toUpperCase().slice(0,18) },{ x:L/2, y:256, vx:0, vy:-4, t:3.4, txt:'UM CHAPÉU PARA VOCÊ!' });
+  }
   aviso.textContent = 'Partida iniciada com '+PERSONAGENS[j.id].nome;
 }
 
@@ -1146,6 +1172,7 @@ function atirar(){
     if(Math.random()<.12){ t('marmita',0,0,-250,{gira:6,dano:4,fura:2,grande:1.8}); efeitos.push({ x:j.x, y:j.y-16, vx:0, vy:-18, t:.7, txt:'CAPRICHOU!' }); }
     else t(aleatorio(['prancheta','bone','cafe']),0,(Math.random()-.5)*30,-255,{gira:9});
   }
+  if(j.id==='onca') for(const vx of Math.random()<.2?[-84,-42,0,42,84]:[-48,0,48]) t('garra',0,vx,-280,{grande:1.2});
   if(j.id==='agronoma') t('receita',0,0,-280,{dano:2,praga:2,grande:1.15});
   if(j.id==='caramelo') t('latido',0,0,-265,{dano:2,fura:1,grande:1.5,apaga:.5});          // "apaga": por quantos segundos o tiro some com os dos rivais
   if(j.id==='piloto'){ t('gota',0,0,-275); t('gota',j.droneX-j.x,0,-275,{y:j.y-34,drone:true}); }
@@ -1176,7 +1203,7 @@ function particulas(x,y,cores,n=14){
   cores = cores||['#fff','#ffe27a'];                       // personagem sem cores próprias não trava o jogo
   for(let i=0;i<n;i++){ const a=Math.random()*6.28, v=20+Math.random()*70; efeitos.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.5,cor:aleatorio(cores),r:1+Math.random()*2}); }
 }
-const CORES_POEIRA = { produtor:['#ffd23c','#e03a2c','#f4dfa4'], rtv:['#1f7cf0','#fff','#e2cc96'], rc:['#fff','#ffd23c','#e03a2c'], atv:['#ff8420','#ff4d1f','#e2cc96'], credito:['#c23aa0','#fff','#e03a2c'], gerente:['#2a9a5c','#ffd23c','#fff'], estagiario:['#6fce3c','#fff','#3f6fc4'], agronoma:['#2a9a5c','#fff','#e2cc96'], caramelo:['#dc9440','#f4dfa4','#fff'], piloto:['#ff8420','#2c3350','#8b95a3'], esposa:['#e03a2c','#ffd23c','#fff'],
+const CORES_POEIRA = { produtor:['#ffd23c','#e03a2c','#f4dfa4'], rtv:['#1f7cf0','#fff','#e2cc96'], rc:['#fff','#ffd23c','#e03a2c'], atv:['#ff8420','#ff4d1f','#e2cc96'], credito:['#c23aa0','#fff','#e03a2c'], gerente:['#2a9a5c','#ffd23c','#fff'], estagiario:['#6fce3c','#fff','#3f6fc4'], agronoma:['#2a9a5c','#fff','#e2cc96'], caramelo:['#dc9440','#f4dfa4','#fff'], onca:['#dc9440','#2a160e','#fff'], piloto:['#ff8420','#2c3350','#8b95a3'], esposa:['#e03a2c','#ffd23c','#fff'],
   lagartinha:['#b6f03c','#2f8a2a','#ff8420'], percevejinho:['#b0763a','#b6f03c','#6a4018'], lagarta:['#b6f03c','#6fce3c','#ff8420','#fff'], percevejo:['#b0763a','#ffd23c','#b6f03c','#fff'],
   cigarrinha:['#f0e08a','#c8a83a','#fff'], mosca:['#fff','#dfe6ff','#ffe27a'], bicudo:['#8a6a50','#5a4030','#fff'], nematoide:['#f0b8a8','#a8512f','#fff'],
   vaquinha:['#5fd02c','#ffe01c','#fff'], cartucho:['#a8825a','#6fce3c','#ffd23c'], acaro:['#e8a03a','#c83a1c','#fff'] };
@@ -1300,7 +1327,7 @@ function pintarCartao(){
   escreve('MORCEGAGEM GAME',62,2.5,'#ffd23c','#8f1d16');
   g.fillStyle = '#ffd23c'; g.fillRect(60,92,150,146); g.fillStyle = NIVEIS[p.nivel][2]; g.fillRect(63,95,144,140);
   g.drawImage(img,135-img.width*3,165-img.height*3,img.width*6,img.height*6);
-  escreve(p.curto,248,2,'#ffd23c'); if(arroba) escreve('@'+arroba.toUpperCase(),268,1);
+  escreve(p.curto,248,2,'#ffd23c'); if(arroba && j.id!=='onca') escreve('@'+arroba.toUpperCase(),268,1);
   escreve(pontos.toLocaleString('pt-BR'),284,4); escreve(`FASE ${f} - ONDA ${onda}`,322,2,'#f4dfa4');
   escreve('DUVIDO VOCÊ PASSAR!',348,2,'#8ee85a'); escreve('JOGUE GRÁTIS:',374,1); escreve('AGROBUSINESSBR.GITHUB.IO/MORCEGAGEM-GAME',387,1,'#ffe27a');
   return c;
@@ -1355,7 +1382,9 @@ function perderVida(){
   estado='fim'; tempoFim=0; opcaoFim=0; visita=null; moedas=[]; itens=[]; trator=null; bateuRecorde = !treino && pontos>recorde; SOM.fim();
   if(bateuRecorde){ recorde=pontos; try{ localStorage.setItem('talao-recorde',recorde); }catch{} }
   if(!treino) enviarResultado({ pontos, onda:Math.min(300,onda), acertos, personagem:j.id, fim:Date.now() });
-  registrar('partida');
+  registrar('partida'); enviarConvite();
+  if(!partida.contada){ partida.contada = true; guardar('morcegagem-partidas',++partidasFeitas);
+    if(!oncaLiberada && partidasFeitas>=10 && partidasFeitas%10===0) setTimeout(()=>{ if(estado==='fim' && !painelAberto()) abrirProposta(); },1800); }
   aviso.textContent = `Fim de jogo. ${pontos} pontos, onda ${onda}.`;
 }
 
@@ -1723,6 +1752,7 @@ const GUIA = {
   rtv:      ['Joga dois talões de pedidos lado a lado.','Mira direto em você.'],
   rc:       ['Joga um talão por vez, em ritmo acelerado.','Atira mais rápido e é quem mais mergulha para cima de você.'],
   atv:      ['Joga bandeirinhas em zigue-zague, que atravessam um rival.','As bandeirinhas caem balançando.'],
+  onca:     ['Joga garras em leque: três de uma vez, e às vezes cinco.',''],
   estagiario:['Joga o que tiver na mão: prancheta, boné, café. De vez em quando sai uma marmita fortíssima.',''],
   agronoma: ['Joga receituários certeiros, com dano dobrado nas pragas.',''],
   caramelo: ['Corre mais, é difícil de acertar e o latido apaga os tiros que estão por perto.',''],
@@ -1754,7 +1784,7 @@ function mostrarGuia(pragas){
   for(const [id,ativo] of [['bPers',!pragas],['bPrag',pragas]]){ $(id).dataset.cor = ativo?'#2a160e':''; $(id).setAttribute('aria-pressed',ativo); rotular($(id),$(id).dataset.txt); }
   $('guia').replaceChildren(...(pragas
     ? CHEFES.grupos.flatMap((g,n)=>g.map(id=>{ const [arte,faz,dica] = GUIA_PRAGAS[id], a = CHEFE_SPR[arte]; return ficha((a[0]||a).normal, capital(NOMES_CHEFES[id]), [`${['Fácil','Média','Difícil'][n]}. Vale ${PONTOS[id].toLocaleString('pt-BR')} pontos.`,faz], 'Dica: '+dica, true); }))
-    : ORDEM.map(id=>{ const p = PERSONAGENS[id], [joga,rival] = GUIA[id]; return ficha(liberado(id)?SPR[id].parado:SPR[id].sombra, id==='estagiario' ? 'Estagiário' : id==='rtv'||id==='rc'||id==='atv' ? `${p.curto} (${capital(p.nome)})` : capital(p.nome), [capital(NIVEIS[p.nivel][0])+'. '+(!p.fase?'Já começa livre.':liberado(id)?'Liberado!':`Vença a fase ${p.fase} para liberar.`),'Com você: '+joga, rival?'Como rival: '+rival:''], id==='gerente'?'É do bem: nunca ataca e passa jogando moedas para você.':PATROCINIO[id]?'Oferecimento '+PATROCINIO[id].completo+'.':'', false); })));
+    : ORDEM.map(id=>{ const p = PERSONAGENS[id], [joga,rival] = GUIA[id]; return ficha(liberado(id)?SPR[id].parado:SPR[id].sombra, id==='onca' ? 'Onça-pintada' : id==='estagiario' ? 'Estagiário' : id==='rtv'||id==='rc'||id==='atv' ? `${p.curto} (${capital(p.nome)})` : capital(p.nome), [capital(NIVEIS[p.nivel][0])+'. '+(p.convite?(liberado(id)?'Liberada! Leva o seu @ como nome.':'Convide um amigo para liberar. Ela leva o seu @ como nome.'):!p.fase?'Já começa livre.':liberado(id)?'Liberado!':`Vença a fase ${p.fase} para liberar.`),'Com você: '+joga, rival?'Como rival: '+rival:''], id==='gerente'?'É do bem: nunca ataca e passa jogando moedas para você.':PATROCINIO[id]?'Oferecimento '+PATROCINIO[id].completo+'.':'', false); })));
   if(!pragas) ORDEM.forEach((id,i)=>{ const p = PATROCINIO[id]; if(!p?.imagem) return;          // logo do patrocinador na ficha
     const im = new Image(); im.src = p.imagem; im.alt = p.completo; im.style.cssText = 'display:block;width:128px;margin-top:6px;image-rendering:pixelated;border-radius:3px';
     $('guia').children[i].lastChild.append(im); });
@@ -1830,9 +1860,39 @@ const guardar = (k,v) => { try{ v==null ? localStorage.removeItem(k) : localStor
 const ler = k => { try{ return localStorage.getItem(k)||''; }catch{ return ''; } };
 let arroba = ler('morcegagem-arroba'), chave = ler('morcegagem-chave');   // a chave permite apagar o @ só neste aparelho
 if(!chave){ chave = [...crypto.getRandomValues(new Uint8Array(12))].map(n=>n.toString(16).padStart(2,'0')).join(''); guardar('morcegagem-chave',chave); }
+const jogadorNovo = !ler('morcegagem-aparelho') && !ler('talao-recorde') && !ler('morcegagem-arroba');   // nunca jogou neste aparelho
 const aparelho = ler('morcegagem-aparelho')||hex(6); guardar('morcegagem-aparelho',aparelho);    // número sorteado, só para contar as partidas
 try{ missao = JSON.parse(ler('morcegagem-missao'))||{}; }catch{}
-let faseVencida = +ler('morcegagem-fase')||0;                             // maior fase já vencida neste aparelho
+let faseVencida = +ler('morcegagem-fase')||0;
+/* ---------- Convite: um amigo joga pelo seu link e você libera a onça com o seu @ ---------- */
+let partidasFeitas = +ler('morcegagem-partidas')||0, convidado = null;
+oncaLiberada = !!ler('morcegagem-onca');
+try{ convidado = JSON.parse(ler('morcegagem-convite')||'null'); }catch{}
+{ const de = limparArroba(new URLSearchParams(location.search).get('convite')||'');            // chegou pelo link de alguém
+  if(de && de!==arroba && jogadorNovo && !convidado){ convidado = { de, presente:true, enviado:false }; guardar('morcegagem-convite',JSON.stringify(convidado)); } }
+const nomeOnca = () => { PERSONAGENS.onca.curto = arroba ? '@'+arroba.toUpperCase() : 'ONÇA'; };
+nomeOnca();
+function checarConvite(r){
+  if(r?.ok && r.convites>0 && !oncaLiberada){ oncaLiberada = true; guardar('morcegagem-onca','novo'); }
+}
+function enviarConvite(){              // conta só depois de uma partida inteira de verdade
+  if(!convidado || convidado.enviado || !partida || partida.seg<20 || !URL_RANKING) return;
+  const corpo = JSON.stringify({ acao:'registro', tipo:'convite', de:convidado.de, id:hex(6), aparelho, instagram:arroba });
+  try{ if(!navigator.sendBeacon?.(URL_RANKING,corpo)) fetch(URL_RANKING,{ method:'POST', body:corpo, keepalive:true, mode:'no-cors' }).catch(()=>{}); }catch{}
+  convidado.enviado = true; guardar('morcegagem-convite',JSON.stringify(convidado));
+}
+const linkConvite = () => `${LINK_JOGO}?convite=${encodeURIComponent(arroba)}`;
+function abrirProposta(){
+  $('sProp').textContent = oncaLiberada ? 'Sua onça já está liberada! Pode mandar o link para mais amigos: cada um ganha um chapéu de presente.' : arroba ? 'Seu link pessoal está pronto. Basta um amigo jogar uma partida inteira por ele.' : 'Antes, entre com o seu @ do Instagram: ele vira o nome da sua onça.';
+  rotular($('bConvite'),arroba?'COMPARTILHAR MEU LINK':'ENTRAR COM MEU @');
+  abrirPainel('pProposta');
+}
+async function compartilharConvite(){
+  if(!arroba) return abrirCadastro(abrirProposta,'AGORA NÃO');
+  const text = `Joga comigo o Morcegagem Game! Entrando pelo meu link você começa com um chapéu de presente: ${linkConvite()}`, zap = () => open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');
+  if(!noToque || !navigator.share) return zap();
+  try{ await navigator.share({ text }); }catch(e){ if(e.name!=='AbortError') zap(); }
+}                             // maior fase já vencida neste aparelho
 escolhido = Math.max(0,ORDEM.indexOf(ler('morcegagem-personagem'))); if(!ler('morcegagem-personagem')||!liberado(ORDEM[escolhido])) escolhido = ORDEM.indexOf('produtor');
 let ultimo = null;                       // último ranking recebido: aparece na hora enquanto o novo carrega
 let pendente = null, perguntou = false, posicao = 0, envio = '', aoEntrar = null;    // envio: '' | indo | ok | falhou
@@ -1861,7 +1921,7 @@ async function enviarResultado(res){
   try{
     const r = await servidor(este);
     if(!r.ok && r.erro==='falha') throw new Error(r.erro);
-    if(r.ok){ posicao = r.posicao; ultimo = r; if(!$('pRanking').hidden) mostrarRanking(r); }
+    if(r.ok){ posicao = r.posicao; ultimo = r; checarConvite(r); if(!$('pRanking').hidden) mostrarRanking(r); }
     envio = r.ok ? 'ok' : 'falhou';
     if(pendente===este){ pendente = null; guardar('morcegagem-pendente',null); }
     else enviarResultado();                                  // terminou outra partida enquanto enviava
@@ -1877,6 +1937,7 @@ function abrirCadastro(depois, semRank='JOGAR SEM RANKING'){
   $('pCadastro').hidden = false; $('arroba').focus();
 }
 function querJogar(){
+  if(!liberado(ORDEM[escolhido]) && PERSONAGENS[ORDEM[escolhido]].convite) return abrirProposta();
   if(!liberado(ORDEM[escolhido])){ fila.nega = relogio+.35; bipe(220,110,.2,'square',.05); aviso.textContent = 'Bloqueado. Vença a fase '+PERSONAGENS[ORDEM[escolhido]].fase; return; }
                                         // pergunta o @ uma vez; quem não quiser joga igual
   if(arroba || perguntou || !URL_RANKING) return iniciarPartida();
@@ -1901,12 +1962,12 @@ function trocarAba(hoje){
 }
 function mostrarRanking(r){
   if(!r.ok) throw new Error(r.erro);
-  ultimo = r; posicao = r.posicao; const hoje = abaHoje && r.dia;
+  ultimo = r; posicao = r.posicao; checarConvite(r); const hoje = abaHoje && r.dia;
   if(hoje) r = r.dia;
   $('sRank').textContent = !r.total ? `Ninguém pontuou ${hoje?'hoje ':''}ainda. Seja o primeiro!` : (r.posicao ? `Você está em ${r.posicao}º de ${r.total}` : `${r.total} ${r.total===1?'jogador':'jogadores'}`)+(hoje?' hoje. Recomeça à meia-noite.':' no ranking geral.');
   const item = (x,pos)=>{
     const li = document.createElement('li'), n = document.createElement('span'), quem = document.createElement('span'), b = document.createElement('b'), d = document.createElement('small'), p = document.createElement('span');
-    n.textContent = pos+'º'; b.textContent = '@'+x.nome; d.textContent = `${PERSONAGENS[x.personagem]?.curto||''}, onda ${x.onda}`; p.textContent = x.pontos.toLocaleString('pt-BR');
+    n.textContent = pos+'º'; b.textContent = '@'+x.nome; d.textContent = `${x.personagem==='onca'?'ONÇA':PERSONAGENS[x.personagem]?.curto||''}, onda ${x.onda}`; p.textContent = x.pontos.toLocaleString('pt-BR');
     quem.append(b,d); li.append(n,quem,p); if(x.nome===arroba) li.className = 'eu';
     return li;
   };
@@ -2135,11 +2196,12 @@ function desenharMenu(){
   if(pat && Math.abs(fila.alvo-fila.pos)<.15) faixaPatrocinio(pat,50,176);
   else ORDEM.forEach((_,i)=>{ const sel = i===escolhido, x = Math.round(L/2+(i-(n-1)/2)*12); ctx.fillStyle = '#1b2c16'; ctx.fillRect(x-4,183,8,8); ctx.fillStyle = sel?'#ffd23c':liberado(ORDEM[i])?'#8fb57a':'#46503f'; ctx.fillRect(x-(sel?3:2),sel?184:185,sel?6:4,sel?6:4); });
   painel(10,202,220,66);
-  texto(p.curto,L/2,210,{esc:2,alinha:.5,cor:livre?'#ffd23c':'#b9b2a6'});
+  texto(p.curto,L/2,210,{esc:p.curto.length>17?1:2,alinha:.5,cor:livre?'#ffd23c':'#b9b2a6'});
   texto(p.nome,L/2,228,{alinha:.5,cor:corNivel});
   texto(p.arma[0],L/2,241,{alinha:.5}); texto(p.arma[1],L/2,253,{alinha:.5});
-  botao(B_JOGAR,livre?'JOGAR':'VENÇA A FASE '+p.fase,livre); botao(B_RANK,'RANKING',false); botao(B_COMO,'COMO JOGAR',false); botao(B_MISSAO,missaoHoje().feita?'MISSÃO OK':'MISSÃO',false); botao(B_TREINO,'TREINAR',false); botao(B_RELIQ,'RELÍQUIAS',false); botao(B_GUIA,'QUEM É QUEM',false);
-  texto(TESTE&&!livre?'TESTE: TOQUE NA SOMBRA PARA LIBERAR':desafio?`DESAFIO: PASSE ${desafio.meta} DE ${deQuem()}`:arroba?'@'+arroba.toUpperCase().slice(0,16)+(ultimo?.dia?.posicao?` - HOJE ${ultimo.dia.posicao}º`:''):recorde?'RECORDE: '+recorde:noToque?'ARRASTE O DEDO PARA JOGAR':'SETAS OU A/D MOVEM, ESPAÇO ATIRA',L/2,349,{alinha:.5});
+  botao(B_JOGAR,livre?'JOGAR':p.convite?'CONVIDE UM AMIGO':'VENÇA A FASE '+p.fase,livre); botao(B_RANK,'RANKING',false); botao(B_COMO,'COMO JOGAR',false); botao(B_MISSAO,missaoHoje().feita?'MISSÃO OK':'MISSÃO',false); botao(B_TREINO,'TREINAR',false); botao(B_RELIQ,'RELÍQUIAS',false); botao(B_GUIA,'QUEM É QUEM',false);
+  texto(TESTE&&!livre?'TESTE: TOQUE NA SOMBRA PARA LIBERAR':convidado?.presente?'@'+convidado.de.toUpperCase().slice(0,12)+' TE DEU UM CHAPÉU!':desafio?`DESAFIO: PASSE ${desafio.meta} DE ${deQuem()}`:arroba?'@'+arroba.toUpperCase().slice(0,16)+(ultimo?.dia?.posicao?` - HOJE ${ultimo.dia.posicao}º`:''):recorde?'RECORDE: '+recorde:noToque?'ARRASTE O DEDO PARA JOGAR':'SETAS OU A/D MOVEM, ESPAÇO ATIRA',L/2,349,{alinha:.5});
+  if(ler('morcegagem-onca')==='novo' && !painelAberto()){ festa = { n:0, id:'onca', t:9 }; desenharFesta(); festa = null; }   // onça recém-liberada
 }
 
 function desenharPlacar(){
@@ -2237,6 +2299,11 @@ function desenharLateral(){
 
 function desenharFesta(){
   const {n,id} = festa;
+  if(!n && id){ const p = PERSONAGENS[id], pula = semMovimento?0:Math.abs(Math.sin(relogio*5))*5;           // convite aceito
+    painel(20,52,200,214,NIVEIS[p.nivel][2],'#ffd23c'); texto('UM AMIGO ACEITOU O CONVITE!',L/2,64,{alinha:.5}); texto('RARO LIBERADO!',L/2,80,{esc:2,alinha:.5,cor:NIVEIS[p.nivel][1]});
+    if(!semMovimento) for(let i=0;i<12;i++){ const a=i*.5236+relogio*.6; ctx.fillStyle=i%2?'#ffd23c':'#fff'; ctx.fillRect(L/2+Math.cos(a)*76-1,160+Math.sin(a)*54-1,3,3); }
+    centro(SPR[id].quadros[Math.floor(relogio*6)&1],L/2,162-pula,4);
+    texto(p.curto,L/2,222,{alinha:.5,cor:'#ffe27a'}); texto(p.nome,L/2,236,{alinha:.5}); texto('TOQUE PARA CONTINUAR',L/2,252,{alinha:.5,cor:'#cfc6b4'}); return; }
   if(!id){ texto('FASE '+n,L/2,130,{esc:3,alinha:.5,cor:'#ffd23c',sombra:'#8f1d16'}); texto('CONCLUÍDA!',L/2,160,{esc:3,alinha:.5,cor:'#8ee85a'}); return; }
   const p = PERSONAGENS[id], [nome,cor,fundo] = NIVEIS[p.nivel], pula = semMovimento?0:Math.abs(Math.sin(relogio*5))*5;
   painel(20,52,200,214,fundo,'#ffd23c');
@@ -2315,6 +2382,7 @@ addEventListener('keydown',ev=>{
   else if(c==='KeyP'||c==='Escape') alternarPausa();
   else if(estado==='pausa' && ok) alternarPausa();
   else if(estado==='menu'){
+    if(ler('morcegagem-onca')==='novo'){ guardar('morcegagem-onca','1'); andarFila(ORDEM.indexOf('onca')-escolhido); return; }
     if(lado==='esq'||c==='ArrowUp'||c==='KeyW') andarFila(-1);
     if(lado==='dir'||c==='ArrowDown'||c==='KeyS') andarFila(1);
     if(/^(Digit|Numpad)[1-9]$/.test(c) && +c.at(-1)<=ORDEM.length) andarFila(+c.at(-1)-1-escolhido);
@@ -2340,6 +2408,7 @@ tela.addEventListener('pointerdown',ev=>{
   ev.preventDefault(); tela.focus({preventScroll:true}); ligarAudio();
   const p = ponto(ev);
   if(estado==='menu'){
+    if(ler('morcegagem-onca')==='novo'){ guardar('morcegagem-onca','1'); andarFila(ORDEM.indexOf('onca')-escolhido); return; }
     if(dentro(p,VITRINE)){ if(!puxada){ try{ tela.setPointerCapture(ev.pointerId); }catch{} puxada={ id:ev.pointerId, x:p.x, pos:fila.pos, alvo:fila.alvo, mexeu:false }; } }
     else if(dentro(p,B_JOGAR)) depoisDoToque(querJogar); else if(dentro(p,B_RANK)) depoisDoToque(abrirRanking); else if(dentro(p,B_MISSAO)) depoisDoToque(abrirMissao); else if(dentro(p,B_TREINO)) depoisDoToque(abrirTreino); else if(dentro(p,B_RELIQ)) depoisDoToque(abrirReliquias); else if(dentro(p,B_COMO)) depoisDoToque(abrirComo); else if(dentro(p,B_GUIA)) depoisDoToque(abrirGuia);
   }else if(estado==='fim'){
@@ -2396,12 +2465,14 @@ document.querySelectorAll('[data-titulo]').forEach(h=>{ const c=letreiro(h.datas
 $('pCadastro').addEventListener('submit',ev=>{
   ev.preventDefault(); const novo = limparArroba($('arroba').value);
   if(!novo){ $('eCad').textContent = 'Esse @ não parece certo. Use só letras, números, ponto e _.'; $('arroba').focus(); return; }
-  if(novo!==arroba){ arroba = novo; ultimo = null; posicao = 0; envio = ''; guardar('morcegagem-arroba',arroba); }
+  if(novo!==arroba){ arroba = novo; nomeOnca(); ultimo = null; posicao = 0; envio = ''; guardar('morcegagem-arroba',arroba); }
   fecharPaineis(); enviarResultado(); aoEntrar?.();
 });
 $('bSemRank').addEventListener('click',()=>{ fecharPaineis(); aoEntrar?.(); });
 $('bFechar').addEventListener('click',fecharPaineis);
 $('bHoje').addEventListener('click',()=>trocarAba(true)); $('bGeral').addEventListener('click',()=>trocarAba(false));
+$('bConvite').addEventListener('click',compartilharConvite);
+{ const c = $('oncaProp').getContext('2d'), im = SPR.onca.sombra; $('oncaProp').width = im.width; $('oncaProp').height = im.height; c.drawImage(im,0,0); }
 $('bImagem').addEventListener('click',enviarCartao); $('bDesafio').addEventListener('click',enviarDesafio);
 $('bContinuar').addEventListener('click',continuarPartida);
 $('bDesistir').addEventListener('click',fecharPaineis);
@@ -2416,10 +2487,10 @@ $('bApagar').addEventListener('click',async()=>{
     const r = await servidor({ acao:'apagar' });
     if(!r.ok && r.erro==='chave'){ $('sRank').textContent = 'Esse @ foi cadastrado em outro aparelho. Apague por lá.'; return; }
     if(!r.ok) throw 0;
-    arroba=''; ultimo=null; posicao=0; envio=''; pendente=null; perguntouFim=true; guardar('morcegagem-arroba',null); guardar('morcegagem-pendente',null); abrirRanking();
+    arroba=''; nomeOnca(); ultimo=null; posicao=0; envio=''; pendente=null; perguntouFim=true; guardar('morcegagem-arroba',null); guardar('morcegagem-pendente',null); abrirRanking();
   }catch{ $('sRank').textContent = 'Não consegui apagar agora. Tente de novo.'; }
 });
-if(URL_RANKING){ buscouEm = Date.now(); (arroba && pendente ? enviarResultado() : servidor().then(r=>{ if(r.ok && !ultimo) ultimo = r; })).catch(()=>{}); }
+if(URL_RANKING){ buscouEm = Date.now(); (arroba && pendente ? enviarResultado() : servidor().then(r=>{ if(r.ok && !ultimo) ultimo = r; checarConvite(r); })).catch(()=>{}); }
 addEventListener('contextmenu',ev=>ev.preventDefault());
 // Pausa sozinho quando a janela perde o foco
 const aoSair = ()=>{ soltarTudo(); if(estado==='jogo') estado='pausa'; };
