@@ -644,7 +644,7 @@ const FONTE = {};
  '?:eh12404 -:000v000 +:044v440 /:01248g0 >:8421248 <:248g842 (:2488842 ):8422248')
   .split(' ').forEach(g=>FONTE[g[0]]=[...g.slice(2)].map(c=>parseInt(c,32)));
 FONTE[':'] = [0,12,12,0,12,12,0];
-FONTE['@'] = [14,17,23,21,23,16,14]; FONTE['_'] = [0,0,0,0,0,0,31];
+FONTE['@'] = [14,17,23,21,23,16,14]; FONTE['º'] = [12,18,12,0,30,0,0]; FONTE['_'] = [0,0,0,0,0,0,31];
 // Acentos: lista de [x,y] relativos ao topo da letra
 const ACENTOS = { '́':[[3,-3],[2,-2]], '̃':[[0,-2],[1,-3],[2,-3],[3,-2],[4,-3]], '̂':[[1,-2],[2,-3],[3,-2]], '̧':[[2,7],[1,8]] };
 const cacheTexto = new Map();
@@ -1010,11 +1010,11 @@ const embaralhar = l => { l=[...l]; for(let i=l.length-1;i>0;i--){ const k=Math.
 let colecao = { tem:{}, latidos:0 };
 try{ colecao = Object.assign(colecao, JSON.parse(localStorage.getItem('morcegagem-reliquias'))||{}); }catch{}
 let R = {}, achados = [], tAchado = 0;               // R: o que conta dentro da partida
-const novaContagem = () => ({ errou1:false, milho:0, mexeu:false, perdeuFase:false, moedas:0, barrados:0, chuvaSuja:false, chuvas:0, drone:0, bois:0, chapeuOnda:0, sobrevida:false });
+const novaContagem = () => ({ errou1:false, milho:0, mexeu:false, perdeuFase:false, moedas:0, barrados:0, chuvaSuja:false, chuvas:0, drone:0, bois:0, chapeuOnda:0, sobrevida:false, reliquias:[] });
 function achar(id){
   if(treino || colecao.tem[id]) return;
   colecao.tem[id] = Date.now(); guardar('morcegagem-reliquias',JSON.stringify(colecao));
-  achados.push(id); if(achados.length===1) tAchado = 3.6;
+  R.reliquias?.push(id); achados.push(id); if(achados.length===1) tAchado = 3.6;
   [784,988,1175,1568,1175,1568,2093].forEach((f,i)=>bipe(f,f,.14,'triangle',.06,i*.1));
   aviso.textContent = 'Relíquia encontrada: '+RELIQUIAS.find(r=>r.id===id).nome;
   if(RELIQUIAS.every(r=>r.id==='talao'||colecao.tem[r.id])) achar('talao');
@@ -1039,10 +1039,35 @@ let boisNaTela = [];
 let itens = [], tItem = 0, trator = null, treino = 0;        // treino: fase em que a partida começou, ou 0 se vale para o ranking
 let partida = null;                      // { id, seg, enviado }: contagem para a aba NÚMEROS
 let venceuDesafio = false;
+/* ---------- Posição no ranking de hoje, ao vivo ---------- */
+let buscouEm = 0, hojeAntes = 0, tPassou = 0;
+function atualizarHoje(){                // busca o ranking de novo se o último tiver mais de 1 minuto
+  if(!URL_RANKING || Date.now()-buscouEm<6e4) return;
+  buscouEm = Date.now(); servidor().then(r=>{ if(r.ok) ultimo = r; }).catch(()=>{ buscouEm = 0; });
+}
+/** Posição que a pessoa teria hoje com os pontos desta partida (ou com o melhor do dia, se for maior). */
+function posHoje(){
+  const d = ultimo?.dia; if(!d || treino) return null;
+  const meu = Math.max(estado==='menu'?0:pontos, arroba && d.meu ? d.meu.pontos : 0), outros = d.top.filter(x=>x.nome!==arroba);
+  const acima = outros.filter(x=>x.pontos>=meu);
+  return { pos:acima.length+1, total:outros.length+1, mais:d.total>d.top.length, proximo:acima.at(-1), pontos:meu };
+}
+function vigiarHoje(dt){
+  const h = posHoje(); tPassou -= dt;
+  if(!h || !pontos){ hojeAntes = h?.pos||0; return; }
+  if(hojeAntes && h.pos<hojeAntes && tPassou<=0){
+    const passado = ultimo.dia.top.filter(x=>x.nome!==arroba && x.pontos<h.pontos)[0];
+    efeitos.push({ x:L/2, y:96, vx:0, vy:-6, t:1.6, txt:h.pos===1?'1º DO DIA!':`HOJE ${h.pos}º`+(passado?' - PASSOU @'+passado.nome.toUpperCase().slice(0,12):'') });
+    bipe(880,1320,.12,'square',.04); tPassou = 2;
+  }
+  hojeAntes = h.pos;
+}
+const textoHoje = h => h ? `HOJE ${h.pos}º`+(h.mais&&h.pos>h.total-1?'+':'') : '';
+
 function iniciarPartida(f=0){
   grupo = null; ritmoAtual = RITMO.inicio;
   if(!liberado(ORDEM[escolhido])) return;
-  guardar('morcegagem-personagem',ORDEM[escolhido]); festa = null; treino = f; cenario = f ? (f-1)%FASES.nomes.length : 0; ordemPragas = []; itens = []; tItem = 4; trator = null; venceuDesafio = false; R = novaContagem();
+  guardar('morcegagem-personagem',ORDEM[escolhido]); festa = null; treino = f; cenario = f ? (f-1)%FASES.nomes.length : 0; ordemPragas = []; itens = []; tItem = 4; trator = null; venceuDesafio = false; R = novaContagem(); hojeAntes = 0; atualizarHoje();
   if(partida) registrar('partida'); partida = { id:hex(6), seg:0, enviado:-1 };
   j = { id:ORDEM[escolhido], x:L/2, y:A-22, droneX:L/2+26, vidas:PERSONAGENS[ORDEM[escolhido]].vidas||JOGADOR.vidas, inv:1, recarga:0, alterna:0, andando:false, cafe:0, chapeu:missaoHoje().feita, inteiro:true };
   inimigos=[]; balas=[]; balasInimigas=[]; efeitos=[]; onda=f?(f-1)*FASES.ondas:0; pontos=0; acertos=0; sequencia=0; tremor=0; chefe=null; enfezado=0;
@@ -1619,7 +1644,7 @@ function atualizar(dt){
   // Ondas
   if(espera>0) espera-=dt; else if(chefe) atualizarChefe(dt); else atualizarInimigos(dt);
 
-  atualizarMoedas(dt); atualizarItens(dt);
+  atualizarMoedas(dt); atualizarItens(dt); vigiarHoje(dt);
   if(desafio && !treino && !venceuDesafio && pontos>desafio.meta){ venceuDesafio = true; efeitos.push({ x:L/2, y:130, vx:0, vy:-5, t:2.4, txt:'DESAFIO VENCIDO!' }); SOM.vitoria(); }
 
   // Tiros do jogador contra inimigos
@@ -1818,7 +1843,7 @@ async function enviarResultado(res){
     return r;
   }catch{ envio = 'falhou'; }
 }
-const textoRanking = () => !arroba ? 'ENTRAR NO RANKING' : envio==='indo' ? 'ENVIANDO...' : envio==='falhou' ? 'RANKING (NÃO ENVIOU)' : posicao ? 'RANKING - POSIÇÃO '+posicao : 'VER RANKING';
+const textoRanking = () => !arroba ? 'ENTRAR NO RANKING' : envio==='indo' ? 'ENVIANDO...' : envio==='falhou' ? 'RANKING (NÃO ENVIOU)' : ultimo?.dia?.posicao ? `RANKING - HOJE ${ultimo.dia.posicao}º` : posicao ? 'RANKING - POSIÇÃO '+posicao : 'VER RANKING';
 const PAINEIS = [...document.querySelectorAll('.painel')], painelAberto = () => PAINEIS.some(p=>!p.hidden);
 function fecharPaineis(){ for(const p of PAINEIS) p.hidden = true; clearInterval(relogioAnuncio); $('anuncio').querySelector('video')?.pause(); $('anuncio').replaceChildren(); soltarTudo(); tela.focus({preventScroll:true}); }
 
@@ -2087,7 +2112,7 @@ function desenharMenu(){
   texto(p.nome,L/2,228,{alinha:.5,cor:corNivel});
   texto(p.arma[0],L/2,241,{alinha:.5}); texto(p.arma[1],L/2,253,{alinha:.5});
   botao(B_JOGAR,livre?'JOGAR':'VENÇA A FASE '+p.fase,livre); botao(B_RANK,'RANKING',false); botao(B_COMO,'COMO JOGAR',false); botao(B_MISSAO,missaoHoje().feita?'MISSÃO OK':'MISSÃO',false); botao(B_TREINO,'TREINAR',false); botao(B_RELIQ,'RELÍQUIAS',false); botao(B_GUIA,'QUEM É QUEM',false);
-  texto(TESTE&&!livre?'TESTE: TOQUE NA SOMBRA PARA LIBERAR':desafio?`DESAFIO: PASSE ${desafio.meta} DE ${deQuem()}`:arroba?'@'+arroba.toUpperCase():recorde?'RECORDE: '+recorde:noToque?'ARRASTE O DEDO PARA JOGAR':'SETAS OU A/D MOVEM, ESPAÇO ATIRA',L/2,349,{alinha:.5});
+  texto(TESTE&&!livre?'TESTE: TOQUE NA SOMBRA PARA LIBERAR':desafio?`DESAFIO: PASSE ${desafio.meta} DE ${deQuem()}`:arroba?'@'+arroba.toUpperCase().slice(0,16)+(ultimo?.dia?.posicao?` - HOJE ${ultimo.dia.posicao}º`:''):recorde?'RECORDE: '+recorde:noToque?'ARRASTE O DEDO PARA JOGAR':'SETAS OU A/D MOVEM, ESPAÇO ATIRA',L/2,349,{alinha:.5});
 }
 
 function desenharPlacar(){
@@ -2120,6 +2145,7 @@ function desenharJogo(){
   ctx.restore();
   desenharPlacar();
   if(!chefe){ if(treino) texto('TREINO',6,22,{cor:'#a8dcff'}); if(desafio && !treino) texto(venceuDesafio?'META BATIDA!':'META '+desafio.meta,L-6,22,{alinha:1,cor:venceuDesafio?'#8ee85a':'#ffe27a'}); }
+  desenharLateral();
   if(chefe && espera<=0 && !chefe.morrendo) barraChefe();
   if(achados.length){                                      // relíquia encontrada
     const r = RELIQUIAS.find(x=>x.id===achados[0]), brilho = semMovimento?0:Math.sin(relogio*10)*.5+.5;
@@ -2147,6 +2173,29 @@ function desenharJogo(){
     if(chovendo()) texto(posCiclo()===1?'CHUVA BOA! RESPIRE UM POUCO':'A CHUVA CONTINUA',L/2,202,{alinha:.5,cor:'#a8dcff'});
     else texto(falta===1?quem+' NA PRÓXIMA ONDA!':quem+' EM '+falta+' ONDAS',L/2,202,{alinha:.5,cor:falta===1?'#ff7a5a':'#ffd23c'});
   }
+}
+
+/* Barra lateral: subida no ranking de hoje e as relíquias achadas nesta partida */
+const LATERAL = { x:2, w:20, y:24, alto:116 };
+function desenharLateral(){
+  const h = posHoje(), rel = R.reliquias||[];
+  if(!h && !rel.length) return;
+  const {x,w,alto} = LATERAL; let y = chefe && espera<=0 && !chefe.morrendo ? 46 : LATERAL.y;
+  if(h){
+    const outros = ultimo.dia.top.filter(o=>o.nome!==arroba), lider = Math.max(1,outros[0]?.pontos||0,h.pontos), primeiro = h.pos===1;
+    painel(x,y,w,15,'#2a160e',primeiro?'#ffd23c':'#f2c230');
+    texto(h.pos+'º',x+w/2+1,y+4,{alinha:.5,cor:primeiro?'#ffd23c':'#fff'}); y += 17;
+    texto('HOJE',x+w/2+1,y,{alinha:.5,cor:'#f4dfa4'}); y += 0;
+    const topo = y+10, Y = p => Math.round(topo+alto-Math.min(1,p/lider)*alto);
+    ctx.fillStyle = 'rgba(20,12,6,.6)'; ctx.fillRect(x+5,topo-2,10,alto+4);
+    for(const o of outros.slice(0,20)){ ctx.fillStyle = o.pontos<h.pontos ? 'rgba(255,255,255,.35)' : '#ff9a80'; ctx.fillRect(x+3,Y(o.pontos),14,1); }   // cada risco é um jogador
+    const yy = Y(h.pontos); ctx.fillStyle = primeiro?'#ffd23c':'#8ee85a'; ctx.fillRect(x+7,yy,6,topo+alto-yy);
+    ctx.drawImage(SPR[j.id].parado,0,0,18,12,x+1,yy-6,18,12);             // o rosto do personagem sobe junto
+    y = topo+alto+6;
+  }
+  rel.slice(-8).forEach((id,i)=>{
+    painel(x,y,w,16,'#3a1e08','#ffd23c'); centro(REL[id].img,x+w/2,y+8,1); y += 18;
+  });
 }
 
 function desenharFesta(){
@@ -2332,7 +2381,7 @@ $('bApagar').addEventListener('click',async()=>{
     arroba=''; ultimo=null; posicao=0; envio=''; pendente=null; perguntouFim=true; guardar('morcegagem-arroba',null); guardar('morcegagem-pendente',null); abrirRanking();
   }catch{ $('sRank').textContent = 'Não consegui apagar agora. Tente de novo.'; }
 });
-if(URL_RANKING) (arroba && pendente ? enviarResultado() : servidor().then(r=>{ if(r.ok && !ultimo) ultimo = r; })).catch(()=>{});
+if(URL_RANKING){ buscouEm = Date.now(); (arroba && pendente ? enviarResultado() : servidor().then(r=>{ if(r.ok && !ultimo) ultimo = r; })).catch(()=>{}); }
 addEventListener('contextmenu',ev=>ev.preventDefault());
 // Pausa sozinho quando a janela perde o foco
 const aoSair = ()=>{ soltarTudo(); if(estado==='jogo') estado='pausa'; };
