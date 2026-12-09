@@ -95,6 +95,10 @@ button canvas{image-rendering:pixelated;display:block;pointer-events:none}
 .ficha canvas{image-rendering:pixelated;max-width:70px;max-height:78px}
 .ficha h3{margin:0 0 2px}
 .ficha .dica{color:#8ee85a;margin-top:4px}
+#relList h3.colecao{margin:16px 0 0;color:#ffd23c;font-size:15px;letter-spacing:1px}
+#relList .ficha>div:first-child{background:#1c1208}
+#relList .ficha.achada>div:first-child{background:#5a3a08;box-shadow:inset 0 0 0 2px #ffd23c}
+#relList .ficha .dica{color:#ffe27a;font-style:italic}
 .linha button{padding:0 10px}
 #lista{flex:1;min-height:80px;overflow-y:auto;touch-action:pan-y;margin:0;padding:0;list-style:none;overscroll-behavior:contain}
 #lista li{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 8px;border-bottom:1px solid #5a3018}
@@ -163,6 +167,12 @@ button canvas{image-rendering:pixelated;display:block;pointer-events:none}
   <div class="rolar" id="fasesTreino"></div>
   <button class="ok voltar" data-txt="VOLTAR" data-cor="#2a160e" aria-label="Voltar"></button>
 </div></div>
+<div class="painel" id="pReliquias" hidden><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="tRel">
+  <h2 id="tRel" data-titulo="RELÍQUIAS" aria-label="Relíquias"></h2>
+  <p class="pequeno" id="sRel"></p>
+  <div class="rolar" id="relList" tabindex="0"></div>
+  <button class="ok voltar" data-txt="VOLTAR" data-cor="#2a160e" aria-label="Voltar"></button>
+</div></div>
 <div class="painel" id="pAnuncio" hidden><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="tAnu">
   <h2 id="tAnu" data-titulo="SOBREVIDA" aria-label="Sobrevida"></h2>
   <p id="cAnu"></p>
@@ -191,6 +201,8 @@ button canvas{image-rendering:pixelated;display:block;pointer-events:none}
     <p>Rivais às vezes soltam itens de contorno verde. O café acelera os tiros, o chapéu protege de um tiro e o trator limpa a tela.</p>
     <h3>Missão do dia</h3>
     <p>Todo dia tem uma missão nova. Quem cumpre começa as partidas do dia com um chapéu.</p>
+    <h3>Relíquias</h3>
+    <p>São 24 colecionáveis raríssimos. O manual em RELÍQUIAS, no menu, explica como pegar cada uma. Só uma delas é segredo.</p>
     <h3>Treinar fase</h3>
     <p>Comece direto em uma fase que você já alcançou. Dá para liberar personagens, mas os pontos não valem para o ranking.</p>
     <h3>Pragas e chuva</h3>
@@ -318,6 +330,34 @@ const MISSOES = [
   { txt:'Vença uma praga sem perder vida', tipo:'limpa', meta:1 },
   { txt:'Acerte 80 rivais com o RC', tipo:'acerto', meta:80, com:'rc' },
   { txt:'Chegue à onda 8', tipo:'onda', meta:8, max:true },
+];
+/* Relíquias: colecionáveis raríssimos. Ficam guardadas no aparelho e não valem no treino.
+   segredo: a regra aparece como "???" até a pessoa achar; no lugar vai só a dica. */
+const RELIQUIAS = [
+  { id:'semente', col:'LAVOURA', nome:'Semente Crioula', regra:'Termine a onda 1 sem errar nenhum tiro. Tiro disparado antes de os rivais chegarem não conta.', frase:'Guardada pela bisavó numa lata de biscoito.' },
+  { id:'espiga', col:'LAVOURA', nome:'Espiga de Sete Grãos', regra:'Com o Produtor, acerte 7 espigas de milho seguidas, sem errar nenhuma.', frase:'Dizem que alimenta uma família por um ano.' },
+  { id:'enxada', col:'LAVOURA', nome:'Enxada do Vovô', regra:'Chegue à onda 10 sem andar para o lado nenhuma vez. Só atirar.', frase:'O cabo foi trocado 4 vezes. A lâmina, nunca.' },
+  { id:'ipe', col:'LAVOURA', nome:'Muda de Ipê', regra:'Vença a fase 3 (Florada) sem perder nenhuma vida durante a fase. O chapéu pode salvar.', frase:'Plante hoje, sombra para os netos.' },
+  { id:'casulo', col:'PRAGAS', nome:'Casulo Dourado', regra:'Vença a Lagarta Gigante sem acertar nenhuma lagartinha.', frase:'Ninguém sabe o que ia sair dali.' },
+  { id:'ferrao', col:'PRAGAS', nome:'Ferrão de Cristal', regra:'Vença o Percevejo Gigante sem levar nenhum golpe, nem no chapéu.', frase:'Brilha no escuro e fede no claro.' },
+  { id:'asa', col:'PRAGAS', nome:'Asa de Cigarrinha', regra:'Vença a Cigarrinha-do-milho sem ficar enfezado nenhuma vez.', frase:'Transparente feito promessa de chuva.' },
+  { id:'fio', col:'PRAGAS', nome:'Fio de Prata', regra:'Vença o Ácaro-rajado sem pisar em nenhuma teia.', frase:'Mais resistente que arame de cerca.' },
+  { id:'bico', col:'PRAGAS', nome:'Bico de Ferro', regra:'Vença o Bicudo em menos de 20 segundos de luta.', frase:'Furou três colheitadeiras antes de cair.' },
+  { id:'raiz', col:'PRAGAS', nome:'Raiz Ancestral', regra:'Vença o Nematoide sem levar nenhum golpe, nem no chapéu.', frase:'Ela já estava aqui antes da fazenda.' },
+  { id:'moeda', col:'BANCO', nome:'Moeda de 1994', regra:'Pegue todas as moedas de uma mesma visita do Gerente do Banco.', frase:'Do primeiro dia do Real. Vale uma fortuna.' },
+  { id:'cofrinho', col:'BANCO', nome:'Cofrinho de Porquinho', regra:'Pegue 100 moedas numa só partida. Valem as do Gerente e as que os rivais soltam.', frase:'Pesado de tanta moeda de 25 centavos.' },
+  { id:'carimbo', col:'BANCO', nome:'Carimbo de Aprovado', regra:'Com a Moça do Crédito, barre 50 tiros de rivais numa só partida.', frase:'Usado só uma vez na história do banco.' },
+  { id:'pararaio', col:'TEMPO', nome:'Para-raio Torto', regra:'Passe por 3 chuvas seguidas sem perder nenhuma vida durante elas. A primeira chuva vem depois da onda 15.', frase:'Entortou no raio de 1987 e ficou assim.' },
+  { id:'gota', col:'TEMPO', nome:'Gota da Primeira Chuva', regra:'Derrube um rival no instante em que o relâmpago clareia a tela.', frase:'Caiu depois de 120 dias de seca.' },
+  { id:'lua', col:'TEMPO', nome:'Lua de Safra', regra:'Vença o chefão de uma fase entre 3h e 3h59 da madrugada, pelo relógio do aparelho.', frase:'Plantio bom é na lua certa.' },
+  { id:'coleira', col:'COMPANHEIROS', nome:'Coleira do Caramelo', regra:'Apague 200 tiros de rivais com o latido do Caramelo. Soma todas as partidas.', frase:'Ele nunca teve dono. Ele escolhe.', meta:'latidos', total:200 },
+  { id:'helice', col:'COMPANHEIROS', nome:'Hélice Rachada', regra:'Com o Piloto, o drone acerta 30 rivais seguidos sem um tiro seu acertar no meio.', frase:'Voou mesmo assim.' },
+  { id:'sino', col:'COMPANHEIROS', nome:'Sino do Nelore', regra:'Durante uma partida, toque 10 vezes nos bois do pasto.', frase:'Toca sozinho quando vai chover.', segredo:'Os bois do pasto gostam de atenção.' },
+  { id:'chapeu', col:'COMPANHEIROS', nome:'Chapéu de Palha Furado', regra:'Seja salvo pelo chapéu 3 vezes na mesma onda.', frase:'Cada furo, uma história.' },
+  { id:'trator', col:'LENDÁRIAS', nome:'Trator Vermelho de Lata', regra:'Faça o trator colher 10 rivais de uma vez só.', frase:'O primeiro brinquedo do Produtor.' },
+  { id:'caderno', col:'LENDÁRIAS', nome:'Caderno do Estagiário', regra:'Vença as fases 1, 2 e 3 numa mesma partida jogando com o Estagiário.', frase:'Anotou tudo. Entendeu metade.' },
+  { id:'alianca', col:'LENDÁRIAS', nome:'Aliança da Esposa', regra:'Vença a fase 6 com a Esposa do Produtor sem usar Sobrevida.', frase:'Ouro de garimpo, achado na roça.' },
+  { id:'talao', col:'LENDÁRIAS', nome:'Talão Original', regra:'Tenha as outras 23 relíquias. Prêmio: contorno dourado em todos os personagens.', frase:'O primeiro pedido tirado no Brasil. Onde tudo começou.' },
 ];
 const LINK_JOGO = 'https://agrobusinessbr.github.io/morcegagem-game/';
 const NIVEIS = {            // nome do nível e cores: letra e fundo do quadro no menu
@@ -493,6 +533,30 @@ const ARTE = {
   chapeu:   { px:['...yyyyy...','..yyyyyyy..','..yyYyYyy..','..RRRRRRR..','yyyyyyyyyyy','.YYYYYYYYY.'] },
   trator:   { px:['....kkkkkk....','....kwwwwk....','....kwwwwk....','.kk.gggggg.kk.','kkk.gyyyyg.kkk','kpk.gggggg.kpk','kkk.gkkkkg.kkk','kpk.gggggg.kpk','.kk.gGGGGg.kk.','....GGGGGG....'] },
   cadeado:  { px:['..ppp..','.p...p.','.p...p.','yyyyyyy','yyykyyy','yyykyyy','YYYYYYY'] },
+  rel_semente: { px:['...g...', '..gGg..', '...g...', '..ccc..', '.cceec.', '.ceeec.', '..ccc..'] },
+  rel_espiga: { px:['.QQQ.', 'QyQyQ', 'yQyQy', 'QyQyQ', 'yQyQy', 'gQyQg', 'ggQgg', '.ggg.'] },
+  rel_enxada: { px:['pppp....', 'pppp....', '..nn....', '...nn...', '....nn..', '.....nn.', '......nn'] },
+  rel_ipe: { px:['.yyy.', 'yyYyy', 'yYyYy', '.yyy.', '..n..', 'RRRRR', '.RRR.'] },
+  rel_casulo: { px:['...y...', '..yQy..', '.yQyyy.', '.yyQyy.', '.yyyQy.', '..yyy..', '...y...'] },
+  rel_ferrao: { px:['..w..', '.wuw.', '.wuw.', '.wuw.', '..w..', '..u..', '..U..'] },
+  rel_asa: { px:['wwww....', 'wQQQww..', '.wQQQQw.', '..wQQQQw', '...wwwww'] },
+  rel_fio: { px:['p..p..p', '.p.p.p.', '..ppp..', 'ppppppp', '..ppp..', '.p.p.p.', 'p..p..p'] },
+  rel_bico: { px:['...pp..', '..pppp.', '.pppppp', 'pppppp.', '.ppp...', '..p....'] },
+  rel_raiz: { px:['...nn...', '...nn...', '..n..n..', '.n.nn.n.', 'n..n...n', '..n..n..'] },
+  rel_moeda: { px:['.yyyyy.', 'yYYYYYy', 'yYkYkYy', 'yYYYYYy', 'yYkYkYy', 'yYYYYYy', '.yyyyy.'] },
+  rel_cofrinho: { px:['....yy..', '.vvvvvv.', 'vvvvvvvv', 'vkvvvvvv', 'vvvvvvvv', '.v....v.'] },
+  rel_carimbo: { px:['..nn..', '..nn..', '.nnnn.', '.nnnn.', 'gggggg', 'gGGGGg'] },
+  rel_pararaio: { px:['....y', '...y.', '..yy.', '...y.', '..y..', '.p...', '.p...', '.p...', 'ppp..'] },
+  rel_gota: { px:['...u...', '..uuu..', '.uuwuu.', 'uuwuuuu', 'uuuuuuu', '.uuUuu.', '..uuu..'] },
+  rel_lua: { px:['..yyy.', '.yy...', 'yy....', 'yy....', 'yy....', '.yy...', '..yyy.'] },
+  rel_coleira: { px:['.rrrrr.', 'r.....r', 'r.....r', 'r.....r', '.rryrr.', '...y...', '..yyy..'] },
+  rel_helice: { px:['ppp...ppp', 'pppp.pppp', '...kkk...', '....k....', '...kkk...'] },
+  rel_sino: { px:['...k...', '..yyy..', '.yyyyy.', '.yyyyy.', '.yyyyy.', 'yyyyyyy', '...k...'] },
+  rel_chapeu: { px:['...ccc...', '..cckcc..', '..ccccc..', 'ccccckccc', '.ccccccc.'] },
+  rel_trator: { px:['..kkk...', '..kwk...', '.rrrrrrr', 'rrrrrrrr', 'kk...kk.', 'kk...kk.'] },
+  rel_caderno: { px:['nnnnnn', 'nwwwwn', 'nwkkwn', 'nwwwwn', 'nwkkwn', 'nwwwwn', 'nnnnnn'] },
+  rel_alianca: { px:['..Q..', '.QQQ.', 'yyyyy', 'y...y', 'y...y', 'y...y', '.yyy.'] },
+  rel_talao: { px:['rrrrrrr', 'yyyyyyy', 'yRRRRRy', 'yyyyyyy', 'yRRRyyy', 'yyyyyyy', 'QQQQQQQ'] },
   // Projéteis
   prancheta:{ px:['..ppp..','nnnnnnn','nwwwwwn','nwppwwn','nwwwwwn','nwpppwn','nwwwwwn','nnnnnnn'] },
   bone:     { px:['..ggg...','.ggggg..','ggggggg.','GGGGGGGG'] },
@@ -563,6 +627,8 @@ for(const id of ['lagartinha','percevejinho']){
   g.translate(a.width,0); g.scale(-1,1); g.drawImage(a,0,0);      // segundo quadro: espelhado
   SPR[id] = { quadros:[a,b], parado:a, branco:silhueta(a,'#fff') };
 }
+const REL = Object.fromEntries(RELIQUIAS.map(r=>[r.id,{ img:montar('rel_'+r.id,'#5a3018'), sombra:montar('rel_'+r.id,'#1c1626',0,'#55486a') }]));
+for(const id of ORDEM) SPR[id].ouro = [montar(id,'#ffd23c',1),montar(id,'#ffd23c',2)];
 const ITEM = Object.fromEntries(['cafe','chapeu','trator'].map(id=>[id,montar(id,'#2fe06a')]));
 const MOEDA = montar('moeda','#2fe06a');              // contorno verde: é para pegar
 TIRO_INIMIGO.seiva = montar('seiva','#a020e0');       // roxo: não tira vida, só deixa lento
@@ -774,6 +840,7 @@ function desenharGotas(){
 }
 let rolagem = 0, treva = 0, raio = 0, proximoRaio = 3;   // treva: 0 = dia, 1 = noite de chefão
 function desenharFundo(){
+  boisNaTela = [];
   for(const t of TRECHOS){
     // o trecho desce e volta para o topo quando sai da tela
     let y = (A - t.base - t.total + rolagem) % alturaFundo;
@@ -783,6 +850,7 @@ function desenharFundo(){
     if(treva<1) ctx.drawImage(t.daFase(cenario),0,y);
     if(treva>0){ ctx.globalAlpha=treva; ctx.drawImage(t.noite,0,y); ctx.globalAlpha=1; }
     for(const b of t.bois){              // bois andam devagar e balançam ao pastar
+      if(y+b.y>12 && y+b.y<A-14) boisNaTela.push({ x:b.x+Math.sin(relogio*.4+b.fase)*6+12, y:y+b.y+7 });
       const x = b.x+Math.sin(relogio*.4+b.fase)*6, indo = Math.cos(relogio*.4+b.fase)>0, by = y+b.y+(Math.sin(relogio*2+b.fase)>.6?1:0);
       ctx.fillStyle='rgba(20,30,10,.3)'; ctx.fillRect(x+5,by+14,16,2);
       ctx.save(); ctx.translate(x+(indo?24:0),by); if(indo) ctx.scale(-1,1); ctx.drawImage(treva>.5?BOI_NOITE:BOI,0,0);
@@ -923,6 +991,10 @@ const liberado = id => !PERSONAGENS[id].fase || PERSONAGENS[id].fase<=faseVencid
 function vencerFase(){
   const n = fase(), novo = ORDEM.find(id=>PERSONAGENS[id].fase===n && !liberado(id));
   if(n>faseVencida){ faseVencida = n; if(!TESTE) guardar('morcegagem-fase',n); }
+  if(new Date().getHours()===3) achar('lua');
+  if(n===3 && !R.perdeuFase) achar('ipe');
+  if(n===3 && j.id==='estagiario') achar('caderno');
+  if(n===6 && j.id==='esposa' && !R.sobrevida) achar('alianca');
   festa = { n, id:novo, t:novo?FASES.festa:FASES.festaCurta };
   if(novo) [523,659,784,1047,784,1047,1319].forEach((f,i)=>bipe(f,f,.18,'square',.045,.5+i*.13));
   for(let i=0;i<(novo?5:2);i++) particulas(30+Math.random()*180,60+Math.random()*120,['#ffd23c','#8ee85a','#fff','#ff8fa8'],18);
@@ -934,13 +1006,43 @@ const ritmoAlvo = () => Math.min(RITMO.max,RITMO.inicio+(nivel()-1)*RITMO.porNiv
 let ordemPragas = [];
 const embaralhar = l => { l=[...l]; for(let i=l.length-1;i>0;i--){ const k=Math.floor(Math.random()*(i+1)); [l[i],l[k]]=[l[k],l[i]]; } return l; };
 
+/* ---------- Relíquias ---------- */
+let colecao = { tem:{}, latidos:0 };
+try{ colecao = Object.assign(colecao, JSON.parse(localStorage.getItem('morcegagem-reliquias'))||{}); }catch{}
+let R = {}, achados = [], tAchado = 0;               // R: o que conta dentro da partida
+const novaContagem = () => ({ errou1:false, milho:0, mexeu:false, perdeuFase:false, moedas:0, barrados:0, chuvaSuja:false, chuvas:0, drone:0, bois:0, chapeuOnda:0, sobrevida:false });
+function achar(id){
+  if(treino || colecao.tem[id]) return;
+  colecao.tem[id] = Date.now(); guardar('morcegagem-reliquias',JSON.stringify(colecao));
+  achados.push(id); if(achados.length===1) tAchado = 3.6;
+  [784,988,1175,1568,1175,1568,2093].forEach((f,i)=>bipe(f,f,.14,'triangle',.06,i*.1));
+  aviso.textContent = 'Relíquia encontrada: '+RELIQUIAS.find(r=>r.id===id).nome;
+  if(RELIQUIAS.every(r=>r.id==='talao'||colecao.tem[r.id])) achar('talao');
+}
+function abrirReliquias(){
+  const n = RELIQUIAS.filter(r=>colecao.tem[r.id]).length;
+  $('sRel').textContent = `${n} de ${RELIQUIAS.length} encontradas. Elas ficam guardadas neste aparelho e não valem no treino.`;
+  let col = '';
+  $('relList').replaceChildren(...RELIQUIAS.flatMap(r=>{
+    const tem = colecao.tem[r.id], h = [];
+    if(r.col!==col){ col = r.col; const c = document.createElement('h3'); c.className = 'colecao'; c.textContent = 'Coleção '+capital(col); h.push(c); }
+    const linhas = [tem ? 'Encontrada em '+new Date(tem).toLocaleDateString('pt-BR')+'.' : 'Ainda não encontrada.', r.segredo && !tem ? 'Regra: ???' : 'Como pegar: '+r.regra];
+    if(r.meta && !tem) linhas.push(`Progresso: ${Math.min(colecao[r.meta]||0,r.total)} de ${r.total}.`);
+    const fi = ficha(tem?REL[r.id].img:REL[r.id].sombra, (tem?'':'🔒 ')+r.nome, linhas, r.segredo && !tem ? 'Dica: '+r.segredo : tem ? '"'+r.frase+'"' : '', false);
+    fi.querySelector('canvas').style.width = REL[r.id].img.width*6+'px'; if(tem) fi.classList.add('achada');
+    h.push(fi); return h;
+  }));
+  abrirPainel('pReliquias');
+}
+let boisNaTela = [];
+
 let itens = [], tItem = 0, trator = null, treino = 0;        // treino: fase em que a partida começou, ou 0 se vale para o ranking
 let partida = null;                      // { id, seg, enviado }: contagem para a aba NÚMEROS
 let venceuDesafio = false;
 function iniciarPartida(f=0){
   grupo = null; ritmoAtual = RITMO.inicio;
   if(!liberado(ORDEM[escolhido])) return;
-  guardar('morcegagem-personagem',ORDEM[escolhido]); festa = null; treino = f; cenario = f ? (f-1)%FASES.nomes.length : 0; ordemPragas = []; itens = []; tItem = 4; trator = null; venceuDesafio = false;
+  guardar('morcegagem-personagem',ORDEM[escolhido]); festa = null; treino = f; cenario = f ? (f-1)%FASES.nomes.length : 0; ordemPragas = []; itens = []; tItem = 4; trator = null; venceuDesafio = false; R = novaContagem();
   if(partida) registrar('partida'); partida = { id:hex(6), seg:0, enviado:-1 };
   j = { id:ORDEM[escolhido], x:L/2, y:A-22, droneX:L/2+26, vidas:PERSONAGENS[ORDEM[escolhido]].vidas||JOGADOR.vidas, inv:1, recarga:0, alterna:0, andando:false, cafe:0, chapeu:missaoHoje().feita, inteiro:true };
   inimigos=[]; balas=[]; balasInimigas=[]; efeitos=[]; onda=f?(f-1)*FASES.ondas:0; pontos=0; acertos=0; sequencia=0; tremor=0; chefe=null; enfezado=0;
@@ -950,7 +1052,13 @@ function iniciarPartida(f=0){
 }
 
 function proximaOnda(){
-  onda++; espera = ONDAS.intervalo+(festa?.t||0)+(onda%FASES.ondas===1?.8:0); tTiro = 1; tMergulho = 3; balasInimigas = [];
+  const eraChuva = onda>0 && chovendo();
+  if(onda===1 && !R.errou1) achar('semente');
+  onda++; R.chapeuOnda = 0;
+  if(onda===10 && !R.mexeu) achar('enxada');
+  if(onda%FASES.ondas===1) R.perdeuFase = false;
+  if(eraChuva && !chovendo()){ if(R.chuvaSuja) R.chuvas = 0; else if(++R.chuvas>=3) achar('pararaio'); R.chuvaSuja = false; }
+  espera = ONDAS.intervalo+(festa?.t||0)+(onda%FASES.ondas===1?.8:0); tTiro = 1; tMergulho = 3; balasInimigas = [];
   evento('onda',treino?0:onda);
   if(posCiclo()===1 || !ordemPragas.length) ordemPragas = ciclo() ? embaralhar(CHEFES.grupos.flat()) : CHEFES.grupos.map(g=>embaralhar(g)[0]);
   if(CICLO.pragas.includes(posCiclo())) return chamarChefe();
@@ -994,7 +1102,8 @@ function atirar(){
   }
   if(j.id==='agronoma') t('receita',0,0,-280,{dano:2,praga:2,grande:1.15});
   if(j.id==='caramelo') t('latido',0,0,-265,{dano:2,fura:1,grande:1.5,apaga:.5});          // "apaga": por quantos segundos o tiro some com os dos rivais
-  if(j.id==='piloto'){ t('gota',0,0,-275); t('gota',j.droneX-j.x,0,-275,{y:j.y-34}); }
+  if(j.id==='piloto'){ t('gota',0,0,-275); t('gota',j.droneX-j.x,0,-275,{y:j.y-34,drone:true}); }
+  for(const b of balas) if(b.t===0 && b.livre==null) b.livre = espera>0 || !!chefe&&!!chefe.morrendo;
   if(j.id==='esposa') for(const vx of [-42,0,42]) t('ouro',0,vx,-275,{dano:vx?1:2});
   if(j.id==='atv') t('bandeira',0,0,-235,{ginga:16,fura:1});
   SOM.tiro();
@@ -1029,6 +1138,8 @@ function acertar(e,dano){
   e.vida -= dano; e.pisca=.08;
   if(e.vida>0){ bipe(500,400,.05); return; }
   e.morto = true; acertos++; sequencia++;
+  if(e.id==='lagartinha' && chefe) chefe.cria = true;
+  if(raio>0 && chuva>.5 && RIVAIS.includes(e.id)) achar('gota');
   const ganho = PONTOS[e.id]*multiplicador()*(e.modo==='mergulho'?PONTOS.mergulho:1);
   pontos += ganho;
   particulas(e.x,e.y,CORES_POEIRA[e.id]);
@@ -1046,20 +1157,20 @@ function acertar(e,dano){
 function soltarMoeda(x,y,vx=0,vy=-40){ moedas.push({ x, y, vx, vy, t:Math.random()*6 }); }
 function atualizarMoedas(dt){
   if(!chefe && espera<=0 && j.id!=='gerente' && !visita && (tVisita-=dt)<=0){
-    const dir = Math.random()<.5?1:-1; visita = { dir, x:dir>0?-14:L+14, y:212, jogadas:0 };
+    const dir = Math.random()<.5?1:-1; visita = { dir, x:dir>0?-14:L+14, y:212, jogadas:0, pegas:0 };
     tVisita = GERENTE.intervalo; bipe(659,659,.08); bipe(880,880,.12,'square',.04,.09);
     if(!viuGerente){ viuGerente = true; efeitos.push({ x:L/2, y:180, vx:0, vy:-6, t:2, txt:'O GERENTE CHEGOU! PEGUE AS MOEDAS' }); }
   }
   if(visita){
     const v = visita; v.x += v.dir*GERENTE.velocidade*dt;
     const andou = v.dir>0 ? v.x : L-v.x;
-    if(v.jogadas<GERENTE.moedas && andou>(v.jogadas+.6)*L/(GERENTE.moedas+.4)){ v.jogadas++; soltarMoeda(v.x,v.y-8,(Math.random()-.5)*50,-60); bipe(1200,1500,.05,'triangle',.04); }
+    if(v.jogadas<GERENTE.moedas && andou>(v.jogadas+.6)*L/(GERENTE.moedas+.4)){ v.jogadas++; soltarMoeda(v.x,v.y-8,(Math.random()-.5)*50,-60); moedas.at(-1).visita = v; bipe(1200,1500,.05,'triangle',.04); }
     if(v.x<-20||v.x>L+20) visita = null;
   }
   for(const m of moedas){
     m.t+=dt; m.vy=Math.min(95,m.vy+130*dt); m.y+=m.vy*dt; m.x=limitar(m.x+m.vx*dt,8,L-8);
     if(perto(m,j,15,16)){
-      m.fim=true; evento('moeda'); const ganho=PONTOS.moeda*multiplicador(); pontos+=ganho;
+      m.fim=true; evento('moeda'); if(++R.moedas>=100) achar('cofrinho'); if(m.visita && ++m.visita.pegas>=GERENTE.moedas) achar('moeda'); const ganho=PONTOS.moeda*multiplicador(); pontos+=ganho;
       efeitos.push({ x:j.x, y:j.y-10, vx:0, vy:-30, t:.6, txt:'+'+ganho }); bipe(988,988,.06,'square',.04); bipe(1319,1319,.14,'square',.04,.06);
     }
   }
@@ -1075,14 +1186,14 @@ function atualizarItens(dt){
     i.fim = true; evento('item'); [659,880,1175].forEach((f,k)=>bipe(f,f,.1,'square',.04,k*.06));
     if(i.id==='cafe') j.cafe = ITENS.cafe;
     if(i.id==='chapeu') j.chapeu = true;
-    if(i.id==='trator'){ trator = { y:A+20, feriu:false }; bipe(70,120,1.1,'sawtooth',.07); }
+    if(i.id==='trator'){ trator = { y:A+20, feriu:false, colhidos:0 }; bipe(70,120,1.1,'sawtooth',.07); }
     efeitos.push({ x:limitar(j.x,50,L-50), y:j.y-16, vx:0, vy:-18, t:1.1, txt:{ cafe:'CAFÉ! TIRO RÁPIDO', chapeu:'CHAPÉU PROTETOR', trator:'LÁ VEM O TRATOR!' }[i.id] });
   }
   itens = itens.filter(i=>!i.fim && i.y<A+12);
   if(!trator) return;
   trator.y -= ITENS.tratorVel*dt;                            // sobe a tela e colhe o que encontrar
   balasInimigas = balasInimigas.filter(b=>b.y<trator.y);
-  for(const e of inimigos) if(!e.morto && !e.colhido && e.y>12 && e.y>trator.y){ e.colhido = true; acertar(e,ITENS.tratorDano); }
+  for(const e of inimigos) if(!e.morto && !e.colhido && e.y>12 && e.y>trator.y){ e.colhido = true; acertar(e,ITENS.tratorDano); if(e.morto && ++trator.colhidos>=10) achar('trator'); }
   inimigos = inimigos.filter(e=>!e.morto); for(const e of inimigos) if(e.y<trator.y) e.colhido = false;
   if(chefe && !chefe.morrendo && espera<=0 && !trator.feriu && exposto(chefe)){ const p = chefe.partes.find(p=>p.y>14 && p.y>trator.y); if(p){ trator.feriu = true; ferirChefe(ITENS.tratorPraga,p,p); } }
   if(trator.y<-20){ trator = null; for(const e of inimigos) e.colhido = false; }
@@ -1179,12 +1290,18 @@ function registrar(tipo){
   try{ if(!navigator.sendBeacon?.(URL_RANKING,corpo)) fetch(URL_RANKING,{ method:'POST', body:corpo, keepalive:true, mode:'no-cors' }).catch(()=>{}); }catch{}
 }
 
+function acertou(b){                    // primeiro acerto de um tiro
+  if(b.tipo==='milho' && j.id==='produtor' && ++R.milho>=7) achar('espiga');
+  if(j.id==='piloto'){ if(b.drone){ if(++R.drone>=30) achar('helice'); } else R.drone = 0; }
+}
 function perderVida(){
+  if(chefe) chefe.golpe = true;
   if(j.chapeu){                                              // o chapéu leva o tiro no lugar
+    if(++R.chapeuOnda>=3) achar('chapeu');
     j.chapeu = false; j.inv = 1.4; balasInimigas = balasInimigas.filter(b=>!perto(b,j,40,40)); tremor = .15;
     particulas(j.x,j.y-12,['#ffd23c','#d8981c','#9c2018'],16); efeitos.push({ x:limitar(j.x,50,L-50), y:j.y-16, vx:0, vy:-18, t:1, txt:'O CHAPÉU SALVOU!' }); bipe(700,250,.25,'triangle',.08); return;
   }
-  j.inteiro = false;
+  j.inteiro = false; R.perdeuFase = true; if(chovendo()) R.chuvaSuja = true;
   j.vidas--; j.inv=JOGADOR.invencivel; enfezado=0; sequencia=0; tremor=.3; balasInimigas=[];
   particulas(j.x,j.y,CORES_POEIRA[j.id],26); SOM.dano();
   if(j.vidas>0) return;
@@ -1283,6 +1400,13 @@ function ferirChefe(dano,b,parte){
   if(chefe.vida>0) return;
   const ganho = PONTOS[chefe.id]*multiplicador();
   pontos += ganho; acertos++; sequencia++; evento('praga'); if(j.inteiro) evento('limpa'); evento('pontos',treino?0:pontos);
+  const c = chefe;
+  if(c.id==='lagarta' && !c.cria) achar('casulo');
+  if(c.id==='percevejo' && !c.golpe) achar('ferrao');
+  if(c.id==='cigarrinha' && !c.enfezou) achar('asa');
+  if(c.id==='acaro' && !c.teia) achar('fio');
+  if(c.id==='bicudo' && (c.dur||0)<20) achar('bico');
+  if(c.id==='nematoide' && !c.golpe) achar('raiz');
   chefe.morrendo = 2; chefe.ganho = ganho; tremor = .8; balasInimigas = []; SOM.rugido();
   for(const e of inimigos) particulas(e.x,e.y,CORES_POEIRA[e.id]);
   inimigos = [];
@@ -1372,7 +1496,7 @@ const NOVAS_PRAGAS = {
     if((c.tCria-=dt*ritmo)<=0){ c.tCria=3; c.teias.push({x:limitar(j.x+(Math.random()-.5)*90,24,L-24),t:CHEFES.teia}); bipe(900,500,.2,'triangle',.05); }
     for(const w of c.teias) w.t-=dt;
     c.teias = c.teias.filter(w=>w.t>0);
-    if(c.teias.some(w=>w.t<CHEFES.teia-.6 && Math.abs(w.x-j.x)<22)) enfezado=Math.max(enfezado,.12);
+    if(c.teias.some(w=>w.t<CHEFES.teia-.6 && Math.abs(w.x-j.x)<22)) { enfezado=Math.max(enfezado,.12); c.teia = true; }
     c.partes[0].x=c.x; c.partes[0].y=c.y;
   },
   /* Anda por baixo da terra, sai para cuspir e fura o chão embaixo do jogador (a rachadura avisa antes). */
@@ -1403,6 +1527,7 @@ function atualizarChefe(dt){
     if(c.morrendo<=0){ chefe=null; SOM.vitoria(); if(fimDeFase()) vencerFase(); }
     return;
   }
+  c.dur = (c.dur||0)+dt;
   const ritmo = (c.furia?CHEFES.ritmoFuria:1)*(onda<10?CHEFES.ritmoEstreia:1), vel = CHEFES.velTiro+Math.min(40,c.n*8);
   if(c.modo==='paira') c.t += dt*ritmo;
   if(NOVAS_PRAGAS[c.id]) return NOVAS_PRAGAS[c.id](c,dt,ritmo,vel);
@@ -1460,6 +1585,7 @@ function atualizar(dt){
   relogio += dt;
   if(!semMovimento || estado==='jogo') rolagem = (rolagem+VEL_FUNDO*(estado==='jogo'?1+(ritmoAtual-RITMO.inicio)/RITMO.porNivel*RITMO.fundoPorNivel:1)*dt)%alturaFundo;
   if(estado==='fim') tempoFim+=dt;
+  if(achados.length && (tAchado-=dt)<=0){ achados.shift(); tAchado = 3.6; }
   // Anoitece quando o chefão é anunciado e amanhece quando ele cai
   const sombrio = !!chefe && !chefe.morrendo;
   treva = limitar(treva+(sombrio?dt/1.8:-dt/1.8),0,1);
@@ -1480,7 +1606,7 @@ function atualizar(dt){
   const passo = JOGADOR.velocidade*(PERSONAGENS[j.id].rapido||1)*(enfezado?CHEFES.lentidao:1)*dt;
   j.x += dir*passo;
   if(arrasto) j.x += limitar(arrasto.alvo-j.x,-passo*1.6,passo*1.6);
-  j.x = limitar(j.x,12,L-12); j.andando = Math.abs(j.x-antes)>.05;
+  j.x = limitar(j.x,12,L-12); j.andando = Math.abs(j.x-antes)>.05; if(j.andando) R.mexeu = true;
   j.inv-=dt; j.recarga-=dt;
   if(festa && (festa.t-=dt)<=0) festa = null;
   if(treva===1 && fimDeFase()) cenario = fase()%FASES.nomes.length;      // muda a paisagem enquanto está escuro
@@ -1499,9 +1625,16 @@ function atualizar(dt){
   // Tiros do jogador contra inimigos
   for(const b of balas){
     moverBala(b,dt);
-    if(b.apaga>b.t) balasInimigas = balasInimigas.filter(i=>{ if(!perto(b,i,14,12)) return true; particulas(i.x,i.y,['#fff','#ffe27a'],4); return false; });
+    if(b.apaga>b.t) balasInimigas = balasInimigas.filter(i=>{
+      if(!perto(b,i,14,12)) return true;
+      particulas(i.x,i.y,['#fff','#ffe27a'],4);
+      if(b.tipo==='negado' && ++R.barrados>=50) achar('carimbo');
+      if(b.tipo==='latido' && !treino){ colecao.latidos = (colecao.latidos||0)+1; if(colecao.latidos>=200) achar('coleira'); else if(colecao.latidos%10===0) guardar('morcegagem-reliquias',JSON.stringify(colecao)); }
+      return false;
+    });
     for(const e of inimigos){
       if(e.morto || b.fim || b.atingidos.includes(e) || e.y<12 || !perto(b,e,b.grande?14:11,13)) continue;
+      if(!b.atingidos.length) acertou(b);
       acertar(e,b.dano); b.atingidos.push(e);
       if(b.fura-->0) continue;
       b.fim = true;
@@ -1509,12 +1642,13 @@ function atualizar(dt){
     if(chefe && !chefe.morrendo && !b.fim && espera<=0 && (exposto(chefe) || chefe.id==='bicudo')){
       const p = chefe.partes.find(p=>p.y>14 && Math.hypot(b.x-p.x,b.y-p.y)<p.r+3);
       if(p){
-        b.fim = true;
+        b.fim = true; acertou(b);
         if(exposto(chefe)) ferirChefe((b.dano+(b.fura>0?1:0))*(b.praga||1),b,p);              // tiro que atravessa causa dano extra
         else { efeitos.push({x:b.x,y:b.y,vx:(Math.random()-.5)*120,vy:60,t:.25,cor:'#fff',r:2}); bipe(1400,1100,.04,'square',.015); }   // bateu na blindagem
       }
     }
   }
+  for(const b of balas) if(!b.fim && b.y<=14 && !b.atingidos.length && !b.livre){ if(onda===1) R.errou1 = true; if(b.tipo==='milho') R.milho = 0; }
   balas = balas.filter(b=>!b.fim && b.y>14);
   inimigos = inimigos.filter(e=>!e.morto);
 
@@ -1529,7 +1663,7 @@ function atualizar(dt){
     const esbarrou = chefe && !chefe.morrendo && perigoso(chefe) && chefe.partes.some(p=>Math.hypot(p.x-j.x,p.y-j.y)<p.r+6*m);
     const furou = chefe && !chefe.morrendo && chefe.raizes.some(q=>q.t<=0 && Math.abs(q.x-j.x)<13);
     const seiva = balasInimigas.find(b=>b.tipo==='seiva' && perto(b,j,8*m,10*m));
-    if(seiva){ balasInimigas.splice(balasInimigas.indexOf(seiva),1); enfezado=CHEFES.enfezado; efeitos.push({x:j.x,y:j.y-8,vx:0,vy:-20,t:1,txt:'ENFEZADO!'}); bipe(400,120,.35,'triangle',.08); }
+    if(seiva){ balasInimigas.splice(balasInimigas.indexOf(seiva),1); enfezado=CHEFES.enfezado; if(chefe) chefe.enfezou = true; efeitos.push({x:j.x,y:j.y-8,vx:0,vy:-20,t:1,txt:'ENFEZADO!'}); bipe(400,120,.35,'triangle',.08); }
     if(balasInimigas.some(b=>b.tipo==='negado' && perto(b,j,8*m,10*m))) efeitos.push({ x:j.x, y:j.y-14, vx:0, vy:-16, t:1.2, txt:'PEDIDO NEGADO!' });
     if(corpo || esbarrou || furou || balasInimigas.some(b=>b.tipo!=='seiva' && perto(b,j,8*m,10*m))) perderVida();
   }
@@ -1635,7 +1769,7 @@ function abrirAnuncio(){
 }
 function continuarPartida(){
   if($('bContinuar').disabled || estado!=='fim' || sobrevidas<1) return;
-  $('bContinuar').disabled = true; fecharPaineis(); sobrevidas--;
+  $('bContinuar').disabled = true; fecharPaineis(); sobrevidas--; R.sobrevida = true;
   j.vidas = ANUNCIO.vidas; j.inv = ANUNCIO.invencivel; balasInimigas = []; tremor = 0; estado = 'jogo';
   efeitos.push({ x:L/2, y:150, vx:0, vy:-8, t:1.6, txt:'SOBREVIDA! BORA!' }); aviso.textContent = 'Partida continuada';
 }
@@ -1733,9 +1867,9 @@ function mostrarRanking(r){
    7. DESENHO
    ===================================================================== */
 const centro = (img,x,y,esc=1) => ctx.drawImage(img,x-img.width*esc/2,y-img.height*esc/2,img.width*esc,img.height*esc);
-function pessoa(id,x,y,{anda=true,fase=0,pisca=false}={}){
+function pessoa(id,x,y,{anda=true,fase=0,pisca=false,ouro=false}={}){
   ctx.fillStyle='rgba(15,20,8,.4)'; ctx.fillRect(x-7,y+9,14,3);
-  centro(pisca?SPR[id].branco : anda?SPR[id].quadros[Math.floor(relogio*6+fase)&1] : SPR[id].parado, x, y);
+  centro(pisca?SPR[id].branco : ouro?SPR[id].ouro[anda?Math.floor(relogio*6+fase)&1:0] : anda?SPR[id].quadros[Math.floor(relogio*6+fase)&1] : SPR[id].parado, x, y);
 }
 function desenharBala(b,imgs){
   ctx.save(); ctx.translate(b.x,b.y);
@@ -1916,7 +2050,7 @@ function botao(r,txt,ativo){
 // Áreas tocáveis
 const VITRINE = {x:0,y:30,w:L,h:238}, PASSO = 94;      // área que rola para o lado e distância entre os personagens
 const B_ANTES = {x:4,y:176,w:40,h:22}, B_DEPOIS = {x:L-44,y:176,w:40,h:22};
-const B_JOGAR = {x:10,y:271,w:134,h:24}, B_RANK = {x:150,y:271,w:80,h:24}, B_MISSAO = {x:10,y:298,w:107,h:22}, B_TREINO = {x:123,y:298,w:107,h:22}, B_COMO = {x:10,y:323,w:107,h:22}, B_GUIA = {x:123,y:323,w:107,h:22};
+const B_JOGAR = {x:10,y:271,w:134,h:24}, B_RANK = {x:150,y:271,w:80,h:24}, B_MISSAO = {x:10,y:298,w:70,h:22}, B_TREINO = {x:85,y:298,w:70,h:22}, B_RELIQ = {x:160,y:298,w:70,h:22}, B_COMO = {x:10,y:323,w:107,h:22}, B_GUIA = {x:123,y:323,w:107,h:22};
 const B_FIM = [0,1,2,3,4].map(i=>({x:30,y:208+i*24,w:180,h:22}));
 
 function desenharMenu(){
@@ -1952,7 +2086,7 @@ function desenharMenu(){
   texto(p.curto,L/2,210,{esc:2,alinha:.5,cor:livre?'#ffd23c':'#b9b2a6'});
   texto(p.nome,L/2,228,{alinha:.5,cor:corNivel});
   texto(p.arma[0],L/2,241,{alinha:.5}); texto(p.arma[1],L/2,253,{alinha:.5});
-  botao(B_JOGAR,livre?'JOGAR':'VENÇA A FASE '+p.fase,livre); botao(B_RANK,'RANKING',false); botao(B_COMO,'COMO JOGAR',false); botao(B_MISSAO,missaoHoje().feita?'MISSÃO: FEITA!':'MISSÃO DO DIA',false); botao(B_TREINO,'TREINAR FASE',false); botao(B_GUIA,'QUEM É QUEM',false);
+  botao(B_JOGAR,livre?'JOGAR':'VENÇA A FASE '+p.fase,livre); botao(B_RANK,'RANKING',false); botao(B_COMO,'COMO JOGAR',false); botao(B_MISSAO,missaoHoje().feita?'MISSÃO OK':'MISSÃO',false); botao(B_TREINO,'TREINAR',false); botao(B_RELIQ,'RELÍQUIAS',false); botao(B_GUIA,'QUEM É QUEM',false);
   texto(TESTE&&!livre?'TESTE: TOQUE NA SOMBRA PARA LIBERAR':desafio?`DESAFIO: PASSE ${desafio.meta} DE ${deQuem()}`:arroba?'@'+arroba.toUpperCase():recorde?'RECORDE: '+recorde:noToque?'ARRASTE O DEDO PARA JOGAR':'SETAS OU A/D MOVEM, ESPAÇO ATIRA',L/2,349,{alinha:.5});
 }
 
@@ -1972,7 +2106,7 @@ function desenharJogo(){
   if(visita){ pessoa('gerente',visita.x,visita.y); if(visita.x>30&&visita.x<L-30) texto('GERENTE',visita.x,visita.y-22,{alinha:.5,cor:'#8ee85a'}); }
   for(const b of balas) desenharBala(b,TIRO);
   for(const m of moedas){ const l=Math.abs(Math.cos(m.t*6))*.8+.25; ctx.save(); ctx.translate(m.x,m.y); ctx.scale(l*1.35,1.35); centro(MOEDA,0,0); ctx.restore(); }
-  if(j.vidas>0 && (j.inv<=0 || Math.floor(relogio*12)%2)) pessoa(j.id,j.x,j.y,{anda:j.andando});
+  if(j.vidas>0 && (j.inv<=0 || Math.floor(relogio*12)%2)) pessoa(j.id,j.x,j.y,{anda:j.andando,ouro:!!colecao.tem.talao});
   if(j.id==='piloto' && j.vidas>0) centro(TIRO.drone,j.droneX,j.y-26+(semMovimento?0:Math.sin(relogio*6)*1.5),1.1);
   if(j.vidas>0 && j.chapeu){ centro(ITEM.chapeu,j.x,j.y-15+(semMovimento?0:Math.sin(relogio*4)),1); }
   if(j.vidas>0 && j.cafe>0) for(let i=0;i<3;i++){ ctx.fillStyle='rgba(255,255,255,.75)'; ctx.fillRect(j.x-8+i*8+Math.sin(relogio*6+i)*2,j.y-10-(relogio*22+i*7)%16,2,3); }
@@ -1987,6 +2121,15 @@ function desenharJogo(){
   desenharPlacar();
   if(!chefe){ if(treino) texto('TREINO',6,22,{cor:'#a8dcff'}); if(desafio && !treino) texto(venceuDesafio?'META BATIDA!':'META '+desafio.meta,L-6,22,{alinha:1,cor:venceuDesafio?'#8ee85a':'#ffe27a'}); }
   if(chefe && espera<=0 && !chefe.morrendo) barraChefe();
+  if(achados.length){                                      // relíquia encontrada
+    const r = RELIQUIAS.find(x=>x.id===achados[0]), brilho = semMovimento?0:Math.sin(relogio*10)*.5+.5;
+    if(tAchado>3.2 && !semMovimento){ ctx.fillStyle=`rgba(255,226,122,${(tAchado-3.2)*.9})`; ctx.fillRect(0,19,L,A); }
+    painel(20,30,200,58,'#3a1e08',brilho>.5?'#ffe27a':'#d8981c');
+    centro(REL[r.id].img,48,59,3);
+    texto('RELÍQUIA ENCONTRADA!',134,38,{alinha:.5,cor:'#ffe27a'});
+    texto(r.nome.toUpperCase(),134,54,{alinha:.5,cor:'#fff'});
+    texto('COLEÇÃO '+r.col,134,70,{alinha:.5,cor:'#d8b04a'});
+  }
   if(estado==='jogo' && festa) return desenharFesta();
   if(estado==='jogo' && chefe?.morrendo){
     texto('PRAGA CONTROLADA!',L/2,200,{esc:2,alinha:.5,cor:'#8ee85a'});
@@ -2091,6 +2234,7 @@ addEventListener('keydown',ev=>{
     if(c==='KeyR') abrirRanking();
     if(c==='KeyC') abrirComo();
     if(c==='KeyT') abrirTreino();
+    if(c==='KeyL') abrirReliquias();
     if(c==='KeyN') abrirMissao();
     if(c==='KeyQ') abrirGuia();
     if(ok){ ev.preventDefault(); querJogar(); }
@@ -2110,11 +2254,16 @@ tela.addEventListener('pointerdown',ev=>{
   const p = ponto(ev);
   if(estado==='menu'){
     if(dentro(p,VITRINE)){ if(!puxada){ try{ tela.setPointerCapture(ev.pointerId); }catch{} puxada={ id:ev.pointerId, x:p.x, pos:fila.pos, alvo:fila.alvo, mexeu:false }; } }
-    else if(dentro(p,B_JOGAR)) depoisDoToque(querJogar); else if(dentro(p,B_RANK)) depoisDoToque(abrirRanking); else if(dentro(p,B_MISSAO)) depoisDoToque(abrirMissao); else if(dentro(p,B_TREINO)) depoisDoToque(abrirTreino); else if(dentro(p,B_COMO)) depoisDoToque(abrirComo); else if(dentro(p,B_GUIA)) depoisDoToque(abrirGuia);
+    else if(dentro(p,B_JOGAR)) depoisDoToque(querJogar); else if(dentro(p,B_RANK)) depoisDoToque(abrirRanking); else if(dentro(p,B_MISSAO)) depoisDoToque(abrirMissao); else if(dentro(p,B_TREINO)) depoisDoToque(abrirTreino); else if(dentro(p,B_RELIQ)) depoisDoToque(abrirReliquias); else if(dentro(p,B_COMO)) depoisDoToque(abrirComo); else if(dentro(p,B_GUIA)) depoisDoToque(abrirGuia);
   }else if(estado==='fim'){
     const i = B_FIM.findIndex(b=>dentro(p,b)), o = opcoesFim()[i];
     if(o){ opcaoFim=i; o==='ranking'||o==='sobrevida'||o==='cartao' ? depoisDoToque(confirmarFim) : confirmarFim(); }
   }else if(estado==='pausa') alternarPausa();
+  else if(estado==='jogo' && boisNaTela.some(b=>Math.abs(b.x-p.x)<15 && Math.abs(b.y-p.y)<12) && !(arrasto && noToque) && (R.bois=(R.bois||0)+1)){
+    bipe(160,110,.4,'sawtooth',.06); efeitos.push({ x:limitar(p.x,30,L-30), y:p.y-6, vx:0, vy:-14, t:.8, txt:'MUUU!' });
+    if(R.bois>=10) achar('sino');
+    if(!arrasto){ try{ tela.setPointerCapture(ev.pointerId); }catch{} arrasto={ id:ev.pointerId, desloc:j.x-p.x, alvo:j.x }; }
+  }
   else if(!arrasto){ try{ tela.setPointerCapture(ev.pointerId); }catch{} arrasto={ id:ev.pointerId, desloc:j.x-p.x, alvo:j.x }; }
 });
 // No menu: arrastar rola a fila; um toque na seta ou no vizinho anda um personagem
