@@ -360,6 +360,12 @@ const RELIQUIAS = [
   { id:'talao', col:'LENDÁRIAS', nome:'Talão Original', regra:'Tenha as outras 23 relíquias. Prêmio: contorno dourado em todos os personagens.', frase:'O primeiro pedido tirado no Brasil. Onde tudo começou.' },
 ];
 const LINK_JOGO = 'https://agrobusinessbr.github.io/morcegagem-game/';
+/* Patrocínio: a marca aparece na escolha do personagem, no Quem é quem e na tela de personagem liberado. */
+const PATROCINIO = {
+  piloto: { marca:'NOVA ERA', resto:' DRONES', completo:'Nova Era Drones Agrícolas', logo:'novaera', fundo:'#13293a', cor:'#6fce3c',
+            imagem:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAApCAYAAAD9LSHtAAADgUlEQVR4Xu2a/Y0VMQzEOUQH0ASUAKVAeVAKLVAFNQAKkiW/yPGM7exm321+/91tNnEyE+dj38v7j5//vtnclre37fnmP9sAN+ed1f/fv35Sw/Lh0xeqHIJpb1Zbm0dMA7CIcFlxGOFn0bc1K+ZsPVVm9efF2gTqyq0OWsJFB4LpAIrDy14SDzIZG3e2nswk8d6JxNHKov6lMoA1uExjAitsawd12MOLSepFcTOxtjIZoRkDa1AbEgcSXVPaBLaGIo01mAGdARJWx86YzOunfsZktgxI/Ib0SRsSUTJADzOQQtQ4K2AGne1PZWwicYgRWKYYgBUzMghV2JhQOfRcYy2NEUG88YnEEcE0QKYxdjlgy/XLxdkcYVamzszYW7D1TMkALGxQrxHU95E5GNNUgAY4OgAGNHhXAsW6Is17DA2AOnI0VzBehozAK/sKM4CsxWcGedZRcRXWWI4mXHYisnq5F0H9RczobN0fU779sH31/eufh82d1bmriF+5hIqIxgqF7jWywAwQ6UxjJD56JplGiLZ7FKxAffwjRkdFj+hYRGKGBmigo5s898TXePV5z84mIlb0skYbhhWYueGLxhH6FoAClRTPzHYLVP8KZCkYLU2j/6MZHZmlMgnlHUvkTByNkAE0aLaLGaRc/7dGG+eK9JmgF69i3Mi7R8Rhfg5mQAYQPOH7MpvzSRtghDbGM8/6u1AygJUF+nTOGOLqS8BrJr0HQBmgidqLzy4bm/MoG8Ca8az4e+avJ7QERG6jvNk+Ej5S/2YOdAbwzq3WuVTv8PulwCvvPYuClpyREb29jbWn0aBr8P756ixIGYARPzIII/T9ezUbjITo42QFQPVVn68CXgWjGya5nIheaDBfvzzjeSAxGLNGiLR3NVwDIPEFT/zM4Oj6oibwUnAk5d+F4RLAim/BplWPzOdY5l6iP6FkYL55ePchVwIuAZHUfhTRLICwDMpkqvYeY26rDPPeCqhN4DPDCMvACuiVm5F9ZmNmgMyMY79VM+WYvcVmDnAJYGANc4XlZPPIsiWges5nYVP3LNqS80ynjXIGiJ4WKke82czaHzCc2VaEdAaY9asY5lqYxdpk9b9IamgxvBnL4LX5DEADMOt7dG23zvhMOxW8GVg1wTNTXgKi4gtH/fo3s+Zn3tFU31+JmQGyomY4oi3md4jCLPGYMz5T5mz+AcVwNWGwm+3eAAAAAElFTkSuQmCC' },   // logo em pixel art de mais resolução (128 x 41)
+};
+for(const p of Object.values(PATROCINIO)) if(p.imagem){ p.img = new Image(); p.img.src = p.imagem; }
 const NIVEIS = {            // nome do nível e cores: letra e fundo do quadro no menu
   comum:['COMUM','#f4dfa4','#a8512f'], raro:['RARO','#9fd4ff','#2a5488'], epico:['ÉPICO','#e2b4ff','#663092'], lendario:['LENDÁRIA','#ffe27a','#a86a08'],
 };
@@ -415,6 +421,7 @@ const ANUNCIO = {
    video: vale no lugar da imagem. imagem: aparece sozinha ou enquanto o vídeo carrega.
    fake: paródia de pop-up desenhada em anuncios-fake.js. Apague a linha para tirar uma do sorteio. */
 const ANUNCIOS = [
+  { marca:'PDR - Piloto de Raça', chamada:'O maior curso de drones! Oferecimento Nova Era Drones.', link:'https://www.pilotoderaca.com.br/', imagem:'anuncio-pdr.jpg' },
   { marca:'Safra de Mestres', chamada:'Jogue também, SAFRA DE MESTRES!', link:'https://agrobusinessbr.github.io/safra-de-mestres/',
     video:'anuncio-safra-de-mestres.mp4', imagem:'anuncio-safra-de-mestres.jpg' },
   { fake:'premio', chamada:'Você não vai acreditar no prêmio!' },
@@ -529,7 +536,8 @@ const ARTE = {
     '..yysssrrsssyy..','..yy..dssd..yy..','..yyrrryyrrryy..','..yrrrrrrrrrry..',
     '..rr.rryyrr.rr..','..ss.yyyyyy.ss..','..ss.bbbbbb.ss..','....bbbbbbbb....',
     '....bbb..bbb....','....bbb..bbb....','....nnn..nnn....','...nnnn..nnnn...'] },
-  drone:    { px:['ppppp...ppppp','..k.......k..','..kwwwwwwwk..','...wwuuuww...','...wwwwwww...','....k...k....'] },
+  drone:    { px:['ppppp.....ppppp','...k.......k...','..kaaaaaaaaak..','...aawgggwaa...','...aaagGgaaa...','....aaaaaaa....','.....k...k.....'] },   // com as cores da Nova Era
+  novaera:  { px:['.wwww.....wwww.','w...ww...ww...w','w....w...w....w','.w..w.....w..w.','..ww.w.g.w.ww..','.....gGgGg.....','....gGGGGGg....','....GGgGgGG....','....gGGGGGg....','.....gGgGg.....','..ww.w.g.w.ww..','.w..w.....w..w.','w....w...w....w','w...ww...ww...w','.wwww.....wwww.'] },
   chapeu:   { px:['...yyyyy...','..yyyyyyy..','..yyYyYyy..','..RRRRRRR..','yyyyyyyyyyy','.YYYYYYYYY.'] },
   trator:   { px:['....kkkkkk....','....kwwwwk....','....kwwwwk....','.kk.gggggg.kk.','kkk.gyyyyg.kkk','kpk.gggggg.kpk','kkk.gkkkkg.kkk','kpk.gggggg.kpk','.kk.gGGGGg.kk.','....GGGGGG....'] },
   cadeado:  { px:['..ppp..','.p...p.','.p...p.','yyyyyyy','yyykyyy','yyykyyy','YYYYYYY'] },
@@ -621,7 +629,7 @@ function montar(nome, contorno='#23140e', passo=0, chapado=null){
 const SPR = {};
 for(const id of ORDEM) SPR[id] = { quadros:[montar(id,undefined,1),montar(id,undefined,2)], parado:montar(id), branco:montar(id,'#fff',0,'#fff'), sombra:montar(id,'#0c0a12',0,'#1c1826') };
 const TIRO = {}, TIRO_INIMIGO = {};          // tiros inimigos têm contorno vermelho
-for(const id of ['drone','chapeu','trator','cadeado','prancheta','bone','cafe','marmita','receita','latido','gota','ouro','milho','soja','talaoRTV','talaoRC','bandeira','negado','moeda','gosma','ferrao','nuvem','seiva','algodao']){ TIRO[id]=montar(id); TIRO_INIMIGO[id]=montar(id,'#d4001c'); }
+for(const id of ['novaera','drone','chapeu','trator','cadeado','prancheta','bone','cafe','marmita','receita','latido','gota','ouro','milho','soja','talaoRTV','talaoRC','bandeira','negado','moeda','gosma','ferrao','nuvem','seiva','algodao']){ TIRO[id]=montar(id); TIRO_INIMIGO[id]=montar(id,'#d4001c'); }
 for(const id of ['lagartinha','percevejinho']){
   const a = montar(id,'#d4001c'), b = novoCanvas(a.width,a.height), g = b.getContext('2d');
   g.translate(a.width,0); g.scale(-1,1); g.drawImage(a,0,0);      // segundo quadro: espelhado
@@ -849,6 +857,7 @@ function desenharFundo(){
     if(y <= -t.total || y >= A) continue;
     if(treva<1) ctx.drawImage(t.daFase(cenario),0,y);
     if(treva>0){ ctx.globalAlpha=treva; ctx.drawImage(t.noite,0,y); ctx.globalAlpha=1; }
+    if(t===TRECHOS[3] && estado!=='menu' && PATROCINIO[j?.id]?.img) outdoor(PATROCINIO[j.id],132,y+54);   // outdoor do patrocinador no milharal
     for(const b of t.bois){              // bois andam devagar e balançam ao pastar
       if(y+b.y>12 && y+b.y<A-14) boisNaTela.push({ x:b.x+Math.sin(relogio*.4+b.fase)*6+12, y:y+b.y+7 });
       const x = b.x+Math.sin(relogio*.4+b.fase)*6, indo = Math.cos(relogio*.4+b.fase)>0, by = y+b.y+(Math.sin(relogio*2+b.fase)>.6?1:0);
@@ -1035,6 +1044,18 @@ function abrirReliquias(){
   abrirPainel('pReliquias');
 }
 let boisNaTela = [];
+/** Outdoor do patrocinador, de pé no cenário. x,y: canto de cima da placa. */
+function outdoor(p,x,y){
+  if(y<-60 || y>A) return;
+  const k = tela.width/L, e = Math.max(1,Math.floor(k/2))/k, w = p.img.width*e, h = p.img.height*e;
+  ctx.fillStyle='rgba(20,30,10,.35)'; ctx.fillRect(x+6,y+52,80,5);                       // sombra no chão
+  for(const px of [18,66]){ ctx.fillStyle='#4a2613'; ctx.fillRect(x+px,y+34,4,22); ctx.fillStyle='#8c5a2e'; ctx.fillRect(x+px,y+34,1,22); }
+  ctx.fillStyle='#8b95a3'; ctx.fillRect(x-2,y-2,92,38); ctx.fillStyle=p.fundo; ctx.fillRect(x,y,88,34);
+  ctx.fillStyle=p.cor; ctx.fillRect(x,y+31,88,3);
+  ctx.drawImage(p.img,Math.round((x+44-w/2)*k)/k,Math.round((y+15-h/2)*k)/k,w,h);
+  for(const lx of [10,44,78]){ ctx.fillStyle='#2c3350'; ctx.fillRect(x+lx-2,y-5,5,3); }   // refletores
+  if(treva>0){ ctx.fillStyle=`rgba(255,240,170,${.12*treva})`; ctx.fillRect(x,y,88,34); }   // à noite, os refletores acendem
+}
 
 let itens = [], tItem = 0, trator = null, treino = 0;        // treino: fase em que a partida começou, ou 0 se vale para o ranking
 let partida = null;                      // { id, seg, enviado }: contagem para a aba NÚMEROS
@@ -1152,9 +1173,10 @@ function moverBala(b,dt){
 }
 
 function particulas(x,y,cores,n=14){
+  cores = cores||['#fff','#ffe27a'];                       // personagem sem cores próprias não trava o jogo
   for(let i=0;i<n;i++){ const a=Math.random()*6.28, v=20+Math.random()*70; efeitos.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.5,cor:aleatorio(cores),r:1+Math.random()*2}); }
 }
-const CORES_POEIRA = { produtor:['#ffd23c','#e03a2c','#f4dfa4'], rtv:['#1f7cf0','#fff','#e2cc96'], rc:['#fff','#ffd23c','#e03a2c'], atv:['#ff8420','#ff4d1f','#e2cc96'], credito:['#c23aa0','#fff','#e03a2c'], gerente:['#2a9a5c','#ffd23c','#fff'],
+const CORES_POEIRA = { produtor:['#ffd23c','#e03a2c','#f4dfa4'], rtv:['#1f7cf0','#fff','#e2cc96'], rc:['#fff','#ffd23c','#e03a2c'], atv:['#ff8420','#ff4d1f','#e2cc96'], credito:['#c23aa0','#fff','#e03a2c'], gerente:['#2a9a5c','#ffd23c','#fff'], estagiario:['#6fce3c','#fff','#3f6fc4'], agronoma:['#2a9a5c','#fff','#e2cc96'], caramelo:['#dc9440','#f4dfa4','#fff'], piloto:['#ff8420','#2c3350','#8b95a3'], esposa:['#e03a2c','#ffd23c','#fff'],
   lagartinha:['#b6f03c','#2f8a2a','#ff8420'], percevejinho:['#b0763a','#b6f03c','#6a4018'], lagarta:['#b6f03c','#6fce3c','#ff8420','#fff'], percevejo:['#b0763a','#ffd23c','#b6f03c','#fff'],
   cigarrinha:['#f0e08a','#c8a83a','#fff'], mosca:['#fff','#dfe6ff','#ffe27a'], bicudo:['#8a6a50','#5a4030','#fff'], nematoide:['#f0b8a8','#a8512f','#fff'],
   vaquinha:['#5fd02c','#ffe01c','#fff'], cartucho:['#a8825a','#6fce3c','#ffd23c'], acaro:['#e8a03a','#c83a1c','#fff'] };
@@ -1732,7 +1754,10 @@ function mostrarGuia(pragas){
   for(const [id,ativo] of [['bPers',!pragas],['bPrag',pragas]]){ $(id).dataset.cor = ativo?'#2a160e':''; $(id).setAttribute('aria-pressed',ativo); rotular($(id),$(id).dataset.txt); }
   $('guia').replaceChildren(...(pragas
     ? CHEFES.grupos.flatMap((g,n)=>g.map(id=>{ const [arte,faz,dica] = GUIA_PRAGAS[id], a = CHEFE_SPR[arte]; return ficha((a[0]||a).normal, capital(NOMES_CHEFES[id]), [`${['Fácil','Média','Difícil'][n]}. Vale ${PONTOS[id].toLocaleString('pt-BR')} pontos.`,faz], 'Dica: '+dica, true); }))
-    : ORDEM.map(id=>{ const p = PERSONAGENS[id], [joga,rival] = GUIA[id]; return ficha(liberado(id)?SPR[id].parado:SPR[id].sombra, id==='estagiario' ? 'Estagiário' : id==='rtv'||id==='rc'||id==='atv' ? `${p.curto} (${capital(p.nome)})` : capital(p.nome), [capital(NIVEIS[p.nivel][0])+'. '+(!p.fase?'Já começa livre.':liberado(id)?'Liberado!':`Vença a fase ${p.fase} para liberar.`),'Com você: '+joga, rival?'Como rival: '+rival:''], id==='gerente'?'É do bem: nunca ataca e passa jogando moedas para você.':'', false); })));
+    : ORDEM.map(id=>{ const p = PERSONAGENS[id], [joga,rival] = GUIA[id]; return ficha(liberado(id)?SPR[id].parado:SPR[id].sombra, id==='estagiario' ? 'Estagiário' : id==='rtv'||id==='rc'||id==='atv' ? `${p.curto} (${capital(p.nome)})` : capital(p.nome), [capital(NIVEIS[p.nivel][0])+'. '+(!p.fase?'Já começa livre.':liberado(id)?'Liberado!':`Vença a fase ${p.fase} para liberar.`),'Com você: '+joga, rival?'Como rival: '+rival:''], id==='gerente'?'É do bem: nunca ataca e passa jogando moedas para você.':PATROCINIO[id]?'Oferecimento '+PATROCINIO[id].completo+'.':'', false); })));
+  if(!pragas) ORDEM.forEach((id,i)=>{ const p = PATROCINIO[id]; if(!p?.imagem) return;          // logo do patrocinador na ficha
+    const im = new Image(); im.src = p.imagem; im.alt = p.completo; im.style.cssText = 'display:block;width:128px;margin-top:6px;image-rendering:pixelated;border-radius:3px';
+    $('guia').children[i].lastChild.append(im); });
   $('guia').scrollTop = 0;
 }
 function abrirPainel(id){ fecharPaineis(); $(id).hidden = false; $(id).querySelector('.rolar').scrollTop = 0; $(id).querySelector('.voltar').focus({preventScroll:true}); }
@@ -2106,7 +2131,9 @@ function desenharMenu(){
     painel(r.x,r.y,r.w,r.h,'#6a2c19','#2a160e'); ctx.fillStyle = '#fff';
     for(let k=0;k<6;k++) ctx.fillRect(r.x+r.w/2+(l>0?3-k:k-4),r.y+r.h/2-k,1,k*2||1);
   }
-  ORDEM.forEach((_,i)=>{ const sel = i===escolhido, x = Math.round(L/2+(i-(n-1)/2)*12); ctx.fillStyle = '#1b2c16'; ctx.fillRect(x-4,183,8,8); ctx.fillStyle = sel?'#ffd23c':liberado(ORDEM[i])?'#8fb57a':'#46503f'; ctx.fillRect(x-(sel?3:2),sel?184:185,sel?6:4,sel?6:4); });
+  const pat = PATROCINIO[ORDEM[escolhido]];
+  if(pat && Math.abs(fila.alvo-fila.pos)<.15) faixaPatrocinio(pat,50,176);
+  else ORDEM.forEach((_,i)=>{ const sel = i===escolhido, x = Math.round(L/2+(i-(n-1)/2)*12); ctx.fillStyle = '#1b2c16'; ctx.fillRect(x-4,183,8,8); ctx.fillStyle = sel?'#ffd23c':liberado(ORDEM[i])?'#8fb57a':'#46503f'; ctx.fillRect(x-(sel?3:2),sel?184:185,sel?6:4,sel?6:4); });
   painel(10,202,220,66);
   texto(p.curto,L/2,210,{esc:2,alinha:.5,cor:livre?'#ffd23c':'#b9b2a6'});
   texto(p.nome,L/2,228,{alinha:.5,cor:corNivel});
@@ -2175,6 +2202,16 @@ function desenharJogo(){
   }
 }
 
+function faixaPatrocinio(p,x,y){
+  if(p.img?.complete && p.img.naturalWidth){             // logo detalhada: meio pixel do jogo, sem borrar
+    const k = tela.width/L, e = Math.max(1,Math.floor(k/2))/k, w = p.img.width*e, h = p.img.height*e;
+    painel(x,y-1,140,24,p.fundo,'#8b95a3'); ctx.drawImage(p.img,Math.round((x+4)*k)/k,Math.round((y+11-h/2)*k)/k,w,h);
+    texto('PATROCÍNIO',x+136,y+8,{alinha:1,cor:'#9fb3c4',sombra:null}); return;
+  }
+  painel(x,y,140,22,p.fundo,'#8b95a3'); centro(TIRO[p.logo],x+13,y+11,1);
+  texto('OFERECIMENTO',x+26,y+3,{cor:'#9fb3c4',sombra:null});
+  texto(p.marca,x+26,y+12,{cor:p.cor}); texto(p.resto,x+26+p.marca.length*6,y+12,{cor:'#fff'});
+}
 /* Barra lateral: subida no ranking de hoje e as relíquias achadas nesta partida */
 const LATERAL = { x:2, w:20, y:24, alto:116 };
 function desenharLateral(){
@@ -2208,6 +2245,7 @@ function desenharFesta(){
   if(!semMovimento) for(let i=0;i<12;i++){ const a=i*.5236+relogio*.6; ctx.fillStyle=i%2?'#ffd23c':'#fff'; ctx.fillRect(L/2+Math.cos(a)*76-1,160+Math.sin(a)*54-1,3,3); }
   centro(SPR[id].quadros[Math.floor(relogio*6)&1],L/2,162-pula,4);
   texto(p.nome,L/2,222,{alinha:.5,cor:'#ffe27a'}); texto(p.arma[0],L/2,236,{alinha:.5}); texto(p.arma[1],L/2,248,{alinha:.5});
+  if(PATROCINIO[id]) faixaPatrocinio(PATROCINIO[id],50,272);
 }
 
 function desenharFim(){
